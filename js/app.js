@@ -1,8 +1,8 @@
 /**
  * =============================================================================
- * DETECTIVE CONAN: RONDO OF THE BLUE JEWEL — CORE CASEBOOK ENGINE (v32.1)
+ * DETECTIVE CONAN: RONDO OF THE BLUE JEWEL — APPLICATION ENGINE (v32)
  * =============================================================================
- * File        : js/casebook-engine.js
+ * File        : js/app.js
  * Runtime     : Zero-dependency Vanilla ES2022 (Browser / GitHub Pages / file://)
  * Data Source : window.CONAN_GUIDE_DATA (loaded from js/guide-data.js)
  *
@@ -28,9 +28,12 @@
  *        - Calm ~3s human-paced 3-stage progression + silent freeze-swap
  *        - Live 3-point DOM/computed-luminance/localStorage verification
  *        - Smooth 560ms CSS / 580ms JS dissolve upon user OK / Enter confirmation
- *   [07] On-Demand Progress Save Manager Loader (js/save-backup.js):
- *        - Lazy-loaded only when the user opens the Save / Backup dialog
- *        - Keeps initial page boot fast, clean, and zero-overhead
+ *   [07] Hardened Backup Security Engine (v24+ Schema):
+ *        - 24 KB strict cap (MAX_SAVE_BYTES = 24576), MAX_JSON_DEPTH = 4
+ *        - Recursive prototype-pollution scrubber (__proto__/constructor/prototype)
+ *        - Pure-JS FIPS 180-4 SHA-256 tamper seal + timingSafeEqual verification
+ *        - Optional WebCrypto AES-256-GCM + PBKDF2-SHA256 (250,000 iterations)
+ *        - Strict 10-tab whitelist + atomic state commit with instant rollback
  *   [08] Unified Cinema Players (Opening MP4 + 60 FPS Canvas Prologue + Gestures)
  *   [09] Global Command Palette Search (Ctrl+K) indexing all 10 tabs
  * =============================================================================
@@ -1778,7 +1781,7 @@
               ${p.missable ? '<span class="missable-ribbon">MISSABLE</span>' : ""}
               <div class="lock-overlay">
                 <div class="lock-icon-circle"><i class="bi bi-lock-fill"></i></div>
-                <div class="fw-bold small" style="color:var(--ink-0);margin-bottom:0.2rem;">Locked &mdash; Anti-Spoiler Shield</div>
+                <div class="fw-bold small" style="color:var(--ink-0);margin-bottom:0.2rem;">Locked &mdash; Anti-Spoiler Vault</div>
                 <div style="font-size:0.75rem;color:var(--ink-2);margin-bottom:0.65rem;">Check off Piece #${p.id} in ${p.chapterName.split(":")[0]} to reveal.</div>
                 <button class="btn-ghost-gold" style="padding:0.25rem 0.65rem;font-size:0.74rem;" data-jump-ch="${link.chId}" data-jump-step="${link.stepId}" type="button">
                   <i class="bi bi-compass"></i> Go to ${p.chapterName.split(":")[0]}
@@ -1896,7 +1899,7 @@
   // ---------- Tab 5: Memories & Affection ----------
   /**
    * [05F] Render all 6 Affection Event CGs (+26/+40 point math, >= 50 unlock)
-   * with anti-spoiler blur shield and Heart-Up choice checklist previews.
+   * with anti-spoiler vault blur and Heart-Up choice checklist previews.
    */
   function renderMemoriesTab() {
     const evGrid = document.getElementById("memories-event-grid");
@@ -2245,14 +2248,7 @@
     renderKwDrawer();
   });
 
-  document.getElementById("btn-open-backup").addEventListener("click", async () => {
-    try {
-      await loadSaveBackupModule();
-      openModal("backupModal");
-    } catch (err) {
-      showToast(err && err.message ? err.message : "Could not open Save Manager.");
-    }
-  });
+  document.getElementById("btn-open-backup").addEventListener("click", () => openModal("backupModal"));
   document.querySelectorAll("[data-close-modal]").forEach(el => {
     el.addEventListener("click", () => closeModal(el.dataset.closeModal));
   });
@@ -2810,60 +2806,914 @@
     }
   }
 
-  // ---------- On-Demand Progress Save & Backup Loader (Zero Overhead on Page Boot) ----------
-  /**
-   * [07] Expose a minimal local bridge and lazy-load js/save-backup.js only when
-   * the user opens the Save / Backup modal (100% CSP script-src 'self' compliant).
-   */
-  window.__CONAN_SAVE_BRIDGE__ = {
-    DATA,
-    STORAGE_KEY,
-    kwById,
-    defaultState,
-    getState: () => state,
-    setState: (nextState) => { state = nextState; },
-    saveState,
-    applyTheme,
-    syncUiToggles: () => {
-      if (spoilerToggle) spoilerToggle.checked = state.spoilerShield;
-      document.body.classList.toggle("spoiler-shield-on", state.spoilerShield);
-      if (hideCompCb) hideCompCb.checked = state.hideCompleted;
-    },
-    refreshAll,
-    openModal,
-    closeModal,
-    showToast,
-    PremiumLoader
-  };
+  // ---------- Hardened Backup Security v24 (24 KB Objective Cap + Recursive Anti-Pollution + SHA-256 + Optional AES-256-GCM + Atomic Rollback) ----------
+  const BACKUP_FORMAT = "CONAN_RONDO_100_BACKUP";
+  const BACKUP_SCHEMA_VERSION = 24;
+  const BACKUP_SEAL_PEPPER_V24 = "CONAN_RONDO_BLUE_JEWEL_INTEGRITY_V24";
+  const LEGACY_BACKUP_PEPPER_V15 = "CONAN_RONDO_BLUE_JEWEL_INTEGRITY_V15";
+  const LEGACY_BACKUP_PEPPER_V13 = "CONAN_RONDO_BLUE_JEWEL_INTEGRITY_V13";
+  // Objective cap: 100% maxed-out state is ~11.5 KB pretty plaintext / ~9.9 KB encrypted -> 24 KB strict ceiling (10.7x tighter than v23)
+  const MAX_SAVE_BYTES = 24576;
+  const MAX_JSON_DEPTH = 4;
+  const PBKDF2_ITERATIONS = 250000;
+  const DANGEROUS_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
-  let saveBackupLoadPromise = null;
-  function loadSaveBackupModule() {
-    if (window.__CONAN_SAVE_BACKUP_READY__) return Promise.resolve();
-    if (saveBackupLoadPromise) return saveBackupLoadPromise;
-    saveBackupLoadPromise = new Promise((resolve, reject) => {
-      const s = document.createElement("script");
-      s.src = "js/save-backup.js";
-      s.async = false;
-      s.onload = () => {
-        try {
-          if (typeof window.__CONAN_SAVE_BACKUP_INIT__ === "function") {
-            window.__CONAN_SAVE_BACKUP_INIT__(window.__CONAN_SAVE_BRIDGE__);
-            window.__CONAN_SAVE_BACKUP_READY__ = true;
-          }
-          resolve();
-        } catch (err) {
-          saveBackupLoadPromise = null;
-          reject(err);
-        }
-      };
-      s.onerror = () => {
-        saveBackupLoadPromise = null;
-        reject(new Error("Could not load Save Manager module (js/save-backup.js)."));
-      };
-      document.body.appendChild(s);
-    });
-    return saveBackupLoadPromise;
+  // Pure JS FIPS 180-4 SHA-256 (works identically on GitHub Pages HTTPS & local file://)
+  /**
+   * [07A] Pure-JS FIPS 180-4 SHA-256 implementation so backup tamper seals
+   * work identically on both HTTPS (GitHub Pages) and local file:// origins.
+   */
+  function sha256Hex(str) {
+    const bytes = new TextEncoder().encode(str);
+    const K = [
+      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+    ];
+    const H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+    const bitLen = bytes.length * 8;
+    const totalLen = Math.ceil((bytes.length + 9) / 64) * 64;
+    const padded = new Uint8Array(totalLen);
+    padded.set(bytes);
+    padded[bytes.length] = 0x80;
+    const dv = new DataView(padded.buffer);
+    dv.setUint32(totalLen - 8, Math.floor(bitLen / 0x100000000), false);
+    dv.setUint32(totalLen - 4, bitLen >>> 0, false);
+    const w = new Uint32Array(64);
+    const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+    for (let off = 0; off < totalLen; off += 64) {
+      for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4, false);
+      for (let i = 16; i < 64; i++) {
+        const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+        const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+      }
+      let [a, b, c, d, e, f, g, h] = H;
+      for (let i = 0; i < 64; i++) {
+        const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        const ch = (e & f) ^ ((~e) & g);
+        const t1 = (h + S1 + ch + K[i] + w[i]) >>> 0;
+        const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const t2 = (S0 + maj) >>> 0;
+        h = g; g = f; f = e; e = (d + t1) >>> 0;
+        d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+      }
+      H[0]=(H[0]+a)>>>0; H[1]=(H[1]+b)>>>0; H[2]=(H[2]+c)>>>0; H[3]=(H[3]+d)>>>0;
+      H[4]=(H[4]+e)>>>0; H[5]=(H[5]+f)>>>0; H[6]=(H[6]+g)>>>0; H[7]=(H[7]+h)>>>0;
+    }
+    return H.map(v => v.toString(16).padStart(8, "0")).join("");
   }
+
+  function timingSafeEqual(a, b) {
+    if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+    let diff = 0;
+    for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    return diff === 0;
+  }
+
+  function canonicalJson(val) {
+    if (val === null || typeof val !== "object") return JSON.stringify(val);
+    if (Array.isArray(val)) return "[" + val.map(canonicalJson).join(",") + "]";
+    const keys = Object.keys(val).sort();
+    return "{" + keys.map(k => JSON.stringify(k) + ":" + canonicalJson(val[k])).join(",") + "}";
+  }
+
+  function isPlainObject(v) {
+    if (!v || typeof v !== "object" || Array.isArray(v)) return false;
+    const proto = Object.getPrototypeOf(v);
+    return proto === Object.prototype || proto === null;
+  }
+
+  // Recursive Anti-Prototype Pollution + Depth-Bounded Safe JSON Parser
+  /**
+   * [07B] Recursive anti-prototype-pollution & depth-cap sanitizer.
+   * Rejects __proto__, constructor, prototype keys and JSON nesting > MAX_JSON_DEPTH.
+   */
+  function sanitizeParsedTree(node, depth) {
+    if (depth > MAX_JSON_DEPTH) {
+      throw new Error("Excessive JSON nesting depth detected — upload blocked for safety.");
+    }
+    if (node === null || typeof node !== "object") return node;
+    if (Array.isArray(node)) {
+      throw new Error("Unexpected array structure in backup file.");
+    }
+    const clean = Object.create(null);
+    for (const key of Object.keys(node)) {
+      if (DANGEROUS_KEYS.has(key)) {
+        throw new Error(`Dangerous key ("${key}") detected — prototype pollution blocked.`);
+      }
+      clean[key] = sanitizeParsedTree(node[key], depth + 1);
+    }
+    return clean;
+  }
+
+  function safeJsonParse(rawText) {
+    if (typeof rawText !== "string" || rawText.length === 0 || rawText.length > MAX_SAVE_BYTES) {
+      throw new Error(`Backup payload exceeds the strict ${Math.round(MAX_SAVE_BYTES / 1024)} KB size limit.`);
+    }
+    if (/\u0000/.test(rawText) || /<\s*\/?\s*(?:script|iframe|svg|object|embed)\b/i.test(rawText) || /"(?:__proto__|constructor|prototype)"\s*:/.test(rawText)) {
+      throw new Error("Malicious code or injection pattern detected inside the .json file! Upload blocked for security.");
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(rawText, (k, v) => {
+        if (DANGEROUS_KEYS.has(k)) throw new Error(`Dangerous key ("${k}") blocked.`);
+        return v;
+      });
+    } catch (err) {
+      if (err && /Dangerous key/.test(err.message)) throw err;
+      throw new Error("File content is not valid JSON (syntax error or corrupted file).");
+    }
+    if (!isPlainObject(parsed)) {
+      throw new Error("Invalid JSON root — must be an official backup object.");
+    }
+    return sanitizeParsedTree(parsed, 0);
+  }
+
+  // Web Crypto API helpers (AES-256-GCM + PBKDF2-HMAC-SHA256)
+  function isWebCryptoAvailable() {
+    return Boolean(window.isSecureContext && window.crypto && window.crypto.subtle && window.crypto.getRandomValues);
+  }
+
+  function bytesToBase64(bytes) {
+    let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  function base64ToBytes(b64) {
+    if (typeof b64 !== "string" || !/^[A-Za-z0-9+/]+=*$/.test(b64)) {
+      throw new Error("Malformed Base64 cryptographic field.");
+    }
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  async function deriveAesKey(passphrase, saltBytes, iterations) {
+    const baseKey = await window.crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(passphrase),
+      "PBKDF2",
+      false,
+      ["deriveKey"]
+    );
+    return window.crypto.subtle.deriveKey(
+      { name: "PBKDF2", salt: saltBytes, iterations, hash: "SHA-256" },
+      baseKey,
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["encrypt", "decrypt"]
+    );
+  }
+
+  /**
+   * [07C] Optional AES-256-GCM authenticated encryption envelope using
+   * PBKDF2-HMAC-SHA256 (250,000 iterations, random 16B salt + 12B IV).
+   */
+  async function encryptBackupEnvelope(cleanPayload, exportedAt, passphrase) {
+    const inner = {
+      data: cleanPayload,
+      integrity: sha256Hex(canonicalJson(cleanPayload) + "|" + BACKUP_SEAL_PEPPER_V24)
+    };
+    const salt = window.crypto.getRandomValues(new Uint8Array(16));
+    const iv = window.crypto.getRandomValues(new Uint8Array(12));
+    const key = await deriveAesKey(passphrase, salt, PBKDF2_ITERATIONS);
+    const plainBytes = new TextEncoder().encode(JSON.stringify(inner));
+    const cipherBuf = await window.crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plainBytes);
+    return {
+      format: BACKUP_FORMAT,
+      schemaVersion: BACKUP_SCHEMA_VERSION,
+      exportedAt,
+      encrypted: true,
+      crypto: {
+        alg: "AES-256-GCM",
+        kdf: "PBKDF2-SHA256",
+        iter: PBKDF2_ITERATIONS,
+        salt: bytesToBase64(salt),
+        iv: bytesToBase64(iv)
+      },
+      ct: bytesToBase64(new Uint8Array(cipherBuf))
+    };
+  }
+
+  async function decryptBackupEnvelope(env, passphrase) {
+    if (!isWebCryptoAvailable()) {
+      throw new Error("Encrypted backups require a secure HTTPS context (e.g. GitHub Pages or localhost) with Web Crypto API enabled.");
+    }
+    const c = env.crypto;
+    if (!isPlainObject(c)) throw new Error("Encrypted backup metadata is missing or invalid.");
+    const expectedCryptoKeys = ["alg", "iter", "iv", "kdf", "salt"];
+    const actualCryptoKeys = Object.keys(c).sort();
+    if (expectedCryptoKeys.length !== actualCryptoKeys.length || expectedCryptoKeys.some((k, i) => k !== actualCryptoKeys[i])) {
+      throw new Error("Encrypted backup cryptographic header was altered.");
+    }
+    if (c.alg !== "AES-256-GCM" || c.kdf !== "PBKDF2-SHA256") {
+      throw new Error("Unsupported encryption algorithm in backup file.");
+    }
+    if (!Number.isInteger(c.iter) || c.iter < 100000 || c.iter > 500000) {
+      throw new Error("Invalid PBKDF2 iteration count in backup header.");
+    }
+    const salt = base64ToBytes(c.salt);
+    const iv = base64ToBytes(c.iv);
+    const ct = base64ToBytes(env.ct);
+    if (salt.length !== 16 || iv.length !== 12 || ct.length < 24 || ct.length > MAX_SAVE_BYTES) {
+      throw new Error("Corrupted or out-of-bounds encrypted payload.");
+    }
+    const key = await deriveAesKey(passphrase, salt, c.iter);
+    let plainBuf;
+    try {
+      plainBuf = await window.crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ct);
+    } catch (_) {
+      throw new Error("Incorrect passphrase or tampered/corrupted encrypted backup file.");
+    }
+    const plainText = new TextDecoder().decode(plainBuf);
+    const inner = safeJsonParse(plainText);
+    const innerKeys = Object.keys(inner).sort();
+    if (innerKeys.length !== 2 || innerKeys[0] !== "data" || innerKeys[1] !== "integrity") {
+      throw new Error("Decrypted payload structure is invalid.");
+    }
+    if (typeof inner.integrity !== "string" || !/^[a-f0-9]{64}$/.test(inner.integrity)) {
+      throw new Error("Decrypted SHA-256 integrity seal is malformed.");
+    }
+    const verifiedState = validateStatePayload(inner.data, env.schemaVersion);
+    const computedHash = sha256Hex(canonicalJson(inner.data) + "|" + BACKUP_SEAL_PEPPER_V24);
+    if (!timingSafeEqual(computedHash, inner.integrity)) {
+      throw new Error("SHA-256 integrity seal mismatch after decryption.");
+    }
+    return verifiedState;
+  }
+
+  // Exact whitelist sets derived directly from guide-data.js
+  const VALID_SETS = (() => {
+    const stepIds = new Set();
+    const substepIds = new Set();
+    const chapterIds = new Set();
+    const heartIds = new Set();
+    const flowchartIds = new Set();
+    (DATA.chapters || []).forEach(ch => {
+      chapterIds.add(ch.id);
+      (ch.steps || []).forEach(st => {
+        stepIds.add(st.id);
+        if (st.substeps && st.substeps.length) {
+          st.substeps.forEach((_, idx) => substepIds.add(`${st.id}_${idx}`));
+        }
+        if (st.heartId) heartIds.add(st.heartId);
+        if (st.flowchart && st.flowchart.id) flowchartIds.add(st.flowchart.id);
+      });
+    });
+    ((DATA.memories && DATA.memories.eventCGs) || []).forEach(ev => {
+      (ev.choices || []).forEach(c => { if (c && c.id) heartIds.add(c.id); });
+    });
+    const kwIds = new Set(Object.keys(kwById));
+    const puzzleIds = new Set((DATA.puzzles || []).map(p => String(p.id)));
+    const floorplanIds = new Set((DATA.floorplans || []).map(fp => String(fp.id)));
+    const examIds = new Set((DATA.conanExam || []).map(q => String(q.id)));
+    const movieIds = new Set((DATA.moviePuzzles || []).map((_, i) => String(i)));
+    const kwChapters = new Set(["ch1", "ch2", "ch3", "ch4", "ch5", "ch6"]);
+    const charChapters = new Set(["ch0", "ch1", "ch2", "ch3", "ch4", "ch5", "ch6", "ch7", "all"]);
+    const tabIds = new Set(["tab-walkthrough", "tab-keywords", "tab-characters", "tab-puzzles", "tab-floorplan", "tab-memories", "tab-exam", "tab-backgrounds", "tab-tools", "tab-funfacts"]);
+    const themes = new Set(["dark", "light"]);
+    return { stepIds, substepIds, chapterIds, heartIds, flowchartIds, kwIds, puzzleIds, floorplanIds, examIds, movieIds, kwChapters, charChapters, tabIds, themes };
+  })();
+
+  function validateBoolMap(obj, allowedSet, fieldName) {
+    if (!isPlainObject(obj)) throw new Error(`Field "${fieldName}" must be a valid boolean map object.`);
+    const clean = Object.create(null);
+    const keys = Object.keys(obj);
+    if (keys.length > allowedSet.size) {
+      throw new Error(`Field "${fieldName}" exceeds maximum allowed entries.`);
+    }
+    for (const key of keys) {
+      if (DANGEROUS_KEYS.has(key)) {
+        throw new Error(`Dangerous key ("${key}") detected — potential injection blocked.`);
+      }
+      if (!allowedSet.has(key)) {
+        throw new Error(`Unrecognized ID ("${key}") found in "${fieldName}" — file contents appear added or modified.`);
+      }
+      if (obj[key] !== true) {
+        throw new Error(`Invalid value at "${fieldName}.${key}" — only boolean true values are allowed.`);
+      }
+      clean[key] = true;
+    }
+    return Object.assign({}, clean);
+  }
+
+  /**
+   * [07D] Strict schema validator enforcing boolean-map allowlists, activeChapter
+   * bounds, and the 10-tab activeTab whitelist before atomic state commit.
+   */
+  function validateStatePayload(rawObj, schemaVer = BACKUP_SCHEMA_VERSION) {
+    if (!isPlainObject(rawObj)) throw new Error("Invalid backup payload structure.");
+    const requiredKeys = Object.keys(defaultState())
+      .filter(k => {
+        if (schemaVer === 13 && (k === "substeps" || k === "theme")) return false;
+        if (schemaVer === 15 && k === "theme") return false;
+        return true;
+      })
+      .sort();
+    const actualKeys = Object.keys(rawObj).sort();
+    if (requiredKeys.length !== actualKeys.length || requiredKeys.some((k, i) => k !== actualKeys[i])) {
+      const extra = actualKeys.filter(k => !requiredKeys.includes(k));
+      const missing = requiredKeys.filter(k => !actualKeys.includes(k));
+      if (extra.length) throw new Error(`Modified JSON structure — unauthorized extra field(s) detected: ${extra.slice(0, 3).join(", ")}.`);
+      throw new Error(`Incomplete JSON structure — required field(s) missing: ${missing.slice(0, 3).join(", ")}.`);
+    }
+    if (!VALID_SETS.chapterIds.has(rawObj.activeChapter)) throw new Error("Invalid activeChapter value.");
+    if (!VALID_SETS.tabIds.has(rawObj.activeTab)) throw new Error("Invalid activeTab value.");
+    if (!VALID_SETS.kwChapters.has(rawObj.activeKwChapter)) throw new Error("Invalid activeKwChapter value.");
+    if (!VALID_SETS.charChapters.has(rawObj.activeCharChapter)) throw new Error("Invalid activeCharChapter value.");
+    if (typeof rawObj.spoilerShield !== "boolean") throw new Error("Field spoilerShield must be a boolean.");
+    if (typeof rawObj.hideCompleted !== "boolean") throw new Error("Field hideCompleted must be a boolean.");
+    const themeVal = schemaVer >= 24 ? rawObj.theme : (state.theme || "dark");
+    if (!VALID_SETS.themes.has(themeVal)) throw new Error("Invalid theme value (must be 'dark' or 'light').");
+
+    return {
+      steps: validateBoolMap(rawObj.steps, VALID_SETS.stepIds, "steps"),
+      substeps: schemaVer === 13 ? {} : validateBoolMap(rawObj.substeps || {}, VALID_SETS.substepIds, "substeps"),
+      keywords: validateBoolMap(rawObj.keywords, VALID_SETS.kwIds, "keywords"),
+      puzzles: validateBoolMap(rawObj.puzzles, VALID_SETS.puzzleIds, "puzzles"),
+      heartChoices: validateBoolMap(rawObj.heartChoices, VALID_SETS.heartIds, "heartChoices"),
+      floorplans: validateBoolMap(rawObj.floorplans, VALID_SETS.floorplanIds, "floorplans"),
+      flowcharts: validateBoolMap(rawObj.flowcharts, VALID_SETS.flowchartIds, "flowcharts"),
+      exam: validateBoolMap(rawObj.exam, VALID_SETS.examIds, "exam"),
+      movies: validateBoolMap(rawObj.movies, VALID_SETS.movieIds, "movies"),
+      activeChapter: rawObj.activeChapter,
+      activeTab: rawObj.activeTab,
+      activeKwChapter: rawObj.activeKwChapter,
+      activeCharChapter: rawObj.activeCharChapter,
+      spoilerShield: rawObj.spoilerShield,
+      hideCompleted: rawObj.hideCompleted,
+      theme: themeVal
+    };
+  }
+
+  // Zero-XSS DOM Binding for Upload Status Modal (zero innerHTML interpolation)
+  function showUploadStatusModal(isSuccess, pillText, title, message, stats = []) {
+    const box = document.getElementById("upload-status-box");
+    const pill = document.getElementById("upload-status-pill");
+    const ttl = document.getElementById("upload-status-title");
+    const msg = document.getElementById("upload-status-msg");
+    const grid = document.getElementById("upload-stats-grid");
+    const btn = document.getElementById("btn-upload-status-ok");
+    if (!box) return;
+
+    box.classList.remove("is-success", "is-error");
+    void box.offsetWidth;
+    box.classList.add(isSuccess ? "is-success" : "is-error");
+
+    pill.textContent = String(pillText || "");
+    ttl.textContent = String(title || "");
+    msg.textContent = String(message || "");
+
+    while (grid.firstChild) grid.removeChild(grid.firstChild);
+    if (Array.isArray(stats) && stats.length) {
+      const frag = document.createDocumentFragment();
+      stats.forEach(s => {
+        const tile = document.createElement("div");
+        tile.className = "upload-stat-tile";
+        const valEl = document.createElement("div");
+        valEl.className = "upload-stat-val";
+        valEl.textContent = String(s.val ?? "");
+        const lblEl = document.createElement("div");
+        lblEl.className = "upload-stat-lbl";
+        lblEl.textContent = String(s.lbl ?? "");
+        tile.appendChild(valEl);
+        tile.appendChild(lblEl);
+        frag.appendChild(tile);
+      });
+      grid.appendChild(frag);
+    }
+
+    while (btn.firstChild) btn.removeChild(btn.firstChild);
+    const ico = document.createElement("i");
+    ico.className = isSuccess ? "bi bi-check2-circle" : "bi bi-shield-exclamation";
+    btn.appendChild(ico);
+    btn.appendChild(document.createTextNode(isSuccess ? " Continue to Casebook" : " Close & Check File"));
+
+    openModal("uploadStatusModal");
+  }
+
+  // Atomic Import Commit with Automatic Rollback on Error (e.g. QuotaExceededError)
+  /**
+   * [07E] Atomic state import with snapshot backup and automatic rollback if
+   * localStorage persistence or UI rehydration throws an exception.
+   */
+  function commitImportedStateAtomic(verifiedState) {
+    const prevStateSnapshot = JSON.parse(JSON.stringify(state));
+    let prevStorageRaw = null;
+    try { prevStorageRaw = localStorage.getItem(STORAGE_KEY); } catch (_) {}
+
+    try {
+      const serialized = JSON.stringify(verifiedState);
+      localStorage.setItem(STORAGE_KEY, serialized);
+      state = verifiedState;
+      applyTheme(state.theme);
+      spoilerToggle.checked = state.spoilerShield;
+      document.body.classList.toggle("spoiler-shield-on", state.spoilerShield);
+      hideCompCb.checked = state.hideCompleted;
+      refreshAll();
+    } catch (commitErr) {
+      // Automatic Rollback to guaranteed clean previous state
+      state = prevStateSnapshot;
+      try {
+        if (prevStorageRaw === null) localStorage.removeItem(STORAGE_KEY);
+        else localStorage.setItem(STORAGE_KEY, prevStorageRaw);
+      } catch (_) {}
+      applyTheme(state.theme);
+      spoilerToggle.checked = state.spoilerShield;
+      document.body.classList.toggle("spoiler-shield-on", state.spoilerShield);
+      hideCompCb.checked = state.hideCompleted;
+      refreshAll();
+      throw new Error("Could not save restored backup to browser storage (automatic rollback preserved your previous progress).");
+    }
+  }
+
+  // Passphrase UI helpers for Backup Modal & Decrypt Modal
+  function evalPassStrength(pw) {
+    if (!pw) return { pct: 0, color: "#f43f5e", label: "Enter passphrase" };
+    let score = 0;
+    if (pw.length >= 8) score++;
+    if (pw.length >= 12) score++;
+    if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) score++;
+    if (/\d/.test(pw)) score++;
+    if (/[^A-Za-z0-9]/.test(pw)) score++;
+    if (pw.length < 8) return { pct: 22, color: "#f43f5e", label: "Too short (<8)" };
+    if (score <= 2) return { pct: 48, color: "#f59e0b", label: "Fair" };
+    if (score === 3) return { pct: 74, color: "#38bdf8", label: "Strong" };
+    return { pct: 100, color: "#10b981", label: "Very Strong" };
+  }
+
+  function wireEyeToggle(btnId, inputId) {
+    const b = document.getElementById(btnId);
+    const inp = document.getElementById(inputId);
+    if (!b || !inp) return;
+    b.addEventListener("click", () => {
+      const nextType = inp.type === "password" ? "text" : "password";
+      inp.type = nextType;
+      const ic = b.querySelector("i");
+      if (ic) ic.className = nextType === "text" ? "bi bi-eye-slash-fill" : "bi bi-eye-fill";
+    });
+  }
+
+  wireEyeToggle("btn-eye-export-1", "input-export-pass");
+  wireEyeToggle("btn-eye-export-2", "input-export-pass-confirm");
+  wireEyeToggle("btn-eye-decrypt", "input-decrypt-pass");
+
+  const chkEncrypt = document.getElementById("chk-encrypt-backup");
+  const passPanel = document.getElementById("backup-pass-panel");
+  const cryptoWarn = document.getElementById("backup-crypto-warn");
+  const inpExpPass = document.getElementById("input-export-pass");
+  const inpExpPass2 = document.getElementById("input-export-pass-confirm");
+  const expPassErr = document.getElementById("export-pass-err");
+  const expBtnLbl = document.getElementById("btn-export-label");
+  const strBar = document.getElementById("export-pass-strength-bar");
+  const strLbl = document.getElementById("export-pass-strength-lbl");
+
+  if (chkEncrypt) {
+    if (!isWebCryptoAvailable()) {
+      chkEncrypt.disabled = true;
+      if (cryptoWarn) cryptoWarn.classList.remove("hidden");
+    }
+    chkEncrypt.addEventListener("change", () => {
+      const on = chkEncrypt.checked && isWebCryptoAvailable();
+      if (passPanel) passPanel.classList.toggle("hidden", !on);
+      if (expBtnLbl) expBtnLbl.textContent = on ? "Export Encrypted JSON" : "Export Backup JSON";
+      if (expPassErr) { expPassErr.textContent = ""; expPassErr.classList.add("hidden"); }
+    });
+  }
+  if (inpExpPass) {
+    inpExpPass.addEventListener("input", () => {
+      const st = evalPassStrength(inpExpPass.value);
+      if (strBar) { strBar.style.width = `${st.pct}%`; strBar.style.backgroundColor = st.color; }
+      if (strLbl) strLbl.textContent = st.label;
+      if (expPassErr) { expPassErr.textContent = ""; expPassErr.classList.add("hidden"); }
+    });
+  }
+  if (inpExpPass2) {
+    inpExpPass2.addEventListener("input", () => {
+      if (expPassErr) { expPassErr.textContent = ""; expPassErr.classList.add("hidden"); }
+    });
+  }
+
+  function formatBackupTimestamp(d) {
+    const p = n => String(n).padStart(2, "0");
+    return `${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}_${p(d.getUTCHours())}${p(d.getUTCMinutes())}${p(d.getUTCSeconds())}`;
+  }
+
+  // Backup Export (Signed SHA-256 OR AES-256-GCM + Ultra-Smooth 0-100% Loader + Verified OK)
+  document.getElementById("btn-export-json").addEventListener("click", async () => {
+    if (PremiumLoader.isActive()) return;
+    const useEnc = Boolean(chkEncrypt && chkEncrypt.checked && isWebCryptoAvailable());
+    let p1 = "";
+    if (useEnc) {
+      p1 = inpExpPass ? inpExpPass.value : "";
+      const p2 = inpExpPass2 ? inpExpPass2.value : "";
+      if (p1.length < 8) {
+        if (expPassErr) { expPassErr.textContent = "Passphrase must be at least 8 characters long."; expPassErr.classList.remove("hidden"); }
+        return;
+      }
+      if (p1 !== p2) {
+        if (expPassErr) { expPassErr.textContent = "Passphrase and confirmation do not match."; expPassErr.classList.remove("hidden"); }
+        return;
+      }
+    }
+
+    await PremiumLoader.start({
+      loaderTheme: state.theme,
+      modePill: useEnc ? "SECURE EXPORT • AES-256-GCM + SHA-256" : "SECURE EXPORT • SHA-256 SEALED",
+      iconClass: useEnc ? "bi-shield-lock-fill" : "bi-download",
+      title: useEnc ? "Exporting Encrypted Backup, Please Wait..." : "Exporting Signed Backup, Please Wait...",
+      sub: "Validating whitelist schema & computing canonical SHA-256 seal...",
+      ringSub: useEnc ? "ENCRYPTING" : "SEALING",
+      grad1: "#38bdf8",
+      grad2: "#eab308",
+      steps: useEnc
+        ? [
+            "Validate strict whitelist schema & compute SHA-256 integrity seal",
+            "Derive 256-bit key via PBKDF2-HMAC-SHA256 (250,000 rounds)",
+            "Encrypt payload with AES-256-GCM & verify output file size"
+          ]
+        : [
+            "Validate strict whitelist schema across all 7 tracker modules",
+            "Compute canonical SHA-256 anti-tamper integrity seal",
+            "Package signed .JSON & trigger clean memory-safe download"
+          ],
+      footer: "100% Client-Side Web Crypto API • Memory auto-revoked after save"
+    });
+
+    try {
+      const cleanPayload = validateStatePayload(Object.assign(defaultState(), state), BACKUP_SCHEMA_VERSION);
+      const now = new Date();
+      const exportedAt = now.toISOString();
+      await PremiumLoader.animateTo(34, 300, {
+        barLeft: "STAGE 1 / 3 • SCHEMA VERIFIED",
+        stepStates: ["done", "active", "wait"],
+        sub: useEnc
+          ? "Deriving 256-bit key via PBKDF2-HMAC-SHA256 (250,000 rounds)..."
+          : "Signing canonical payload with SHA-256 anti-tamper seal..."
+      });
+
+      let envelope;
+      if (useEnc) {
+        await PremiumLoader.animateTo(62, 220, {
+          barLeft: "STAGE 2 / 3 • PBKDF2 KEY DERIVATION",
+          stepStates: ["done", "active", "wait"]
+        });
+        envelope = await encryptBackupEnvelope(cleanPayload, exportedAt, p1);
+        if (inpExpPass) inpExpPass.value = "";
+        if (inpExpPass2) inpExpPass2.value = "";
+        if (strBar) strBar.style.width = "0%";
+        if (strLbl) strLbl.textContent = "Enter passphrase";
+      } else {
+        envelope = {
+          format: BACKUP_FORMAT,
+          schemaVersion: BACKUP_SCHEMA_VERSION,
+          exportedAt,
+          encrypted: false,
+          data: cleanPayload,
+          integrity: sha256Hex(canonicalJson(cleanPayload) + "|" + BACKUP_SEAL_PEPPER_V24)
+        };
+      }
+
+      const outStr = JSON.stringify(envelope, null, 2);
+      const outBytes = new TextEncoder().encode(outStr).length;
+      const withinCap = outBytes > 0 && outBytes <= MAX_SAVE_BYTES;
+
+      await PremiumLoader.animateTo(88, 280, {
+        barLeft: "STAGE 3 / 3 • PREPARING DOWNLOAD",
+        sub: useEnc ? "AES-256-GCM ciphertext sealed! Triggering download..." : "SHA-256 seal attached! Triggering download...",
+        stepStates: ["done", "done", "active"]
+      });
+
+      const blob = new Blob([outStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      const stamp = formatBackupTimestamp(now);
+      const fname = useEnc
+        ? `conan_rondo_100_progress_${stamp}_encrypted.json`
+        : `conan_rondo_100_progress_${stamp}.json`;
+      a.download = fname;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      await PremiumLoader.awaitConfirm({
+        ok: withinCap,
+        modePill: useEnc ? "EXPORT VERIFIED • AES-256-GCM" : "EXPORT VERIFIED • SHA-256 OK",
+        title: useEnc ? "Encrypted Backup Exported!" : "Signed Backup Exported!",
+        sub: `File "${fname}" has been generated and downloaded safely.`,
+        ringSub: "EXPORTED",
+        verifyText: `${(outBytes / 1024).toFixed(2)} KB / ${Math.round(MAX_SAVE_BYTES / 1024)} KB Cap ✓  •  ${useEnc ? "AES-256-GCM + SHA-256 ✓" : "SHA-256 Seal ✓"}`,
+        btnText: "OK • Done",
+        footer: "Passphrase cleared from memory • Object URL safely revoked"
+      });
+      showToast(useEnc ? "AES-256-GCM Encrypted Backup .JSON downloaded!" : "Signed Backup .JSON downloaded!");
+    } catch (encErr) {
+      await PremiumLoader.awaitConfirm({
+        ok: false,
+        modePill: "EXPORT FAILED",
+        title: "Backup Export Failed",
+        sub: encErr && encErr.message ? encErr.message : "Could not generate backup file.",
+        ringSub: "FAILED",
+        verifyText: "Export aborted safely — progress unaffected",
+        btnText: "OK • Close"
+      });
+      if (expPassErr) {
+        expPassErr.textContent = "Export failed: " + (encErr && encErr.message ? encErr.message : "Web Crypto error.");
+        expPassErr.classList.remove("hidden");
+      }
+    }
+  });
+
+  // Pending encrypted backup state (held only in closure memory during unlock)
+  let pendingEncryptedEnv = null;
+
+  function showImportSuccess(verifiedState, modePill, msgText) {
+    commitImportedStateAtomic(verifiedState);
+    closeModal("backupModal");
+    closeModal("decryptBackupModal");
+    showUploadStatusModal(
+      true,
+      modePill,
+      "Backup Uploaded Successfully!",
+      msgText,
+      [
+        { val: `${Object.keys(state.steps).length}/${DATA.chapters.reduce((a, c) => a + c.steps.length, 0)}`, lbl: "Steps" },
+        { val: `${Object.keys(state.keywords).length}/232`, lbl: "Keywords" },
+        { val: `${Object.keys(state.puzzles).length}/24`, lbl: "Puzzles" }
+      ]
+    );
+  }
+
+  // Decrypt modal handlers
+  const btnDecryptConfirm = document.getElementById("btn-decrypt-confirm");
+  const inpDecryptPass = document.getElementById("input-decrypt-pass");
+  const decryptErrEl = document.getElementById("decrypt-pass-err");
+
+  async function runPendingDecryption() {
+    if (!pendingEncryptedEnv || PremiumLoader.isActive()) return;
+    const pass = inpDecryptPass ? inpDecryptPass.value : "";
+    if (!pass) {
+      if (decryptErrEl) { decryptErrEl.textContent = "Please enter your backup passphrase."; decryptErrEl.classList.remove("hidden"); }
+      return;
+    }
+    if (decryptErrEl) { decryptErrEl.textContent = ""; decryptErrEl.classList.add("hidden"); }
+    if (btnDecryptConfirm) btnDecryptConfirm.disabled = true;
+
+    await PremiumLoader.start({
+      loaderTheme: state.theme,
+      modePill: "SECURE IMPORT • AES-256-GCM DECRYPTOR",
+      iconClass: "bi-unlock-fill",
+      title: "Decrypting & Restoring Backup, Please Wait...",
+      sub: "Deriving key via PBKDF2-HMAC-SHA256 & verifying GCM auth tag...",
+      ringSub: "DECRYPTING",
+      grad1: "#059669",
+      grad2: "#38bdf8",
+      steps: [
+        "Derive decryption key (PBKDF2 250,000 rounds) & check GCM tag",
+        "Verify SHA-256 tamper seal & strict whitelist IDs",
+        "Apply atomic restore to Casebook (auto-rollback armed)"
+      ],
+      footer: "Zero-XSS DOM binding active • Previous progress snapshotted"
+    });
+
+    try {
+      await PremiumLoader.animateTo(38, 280, {
+        barLeft: "STAGE 1 / 3 • DECRYPTING CIPHERTEXT",
+        stepStates: ["active", "wait", "wait"]
+      });
+
+      const verifiedState = await decryptBackupEnvelope(pendingEncryptedEnv, pass);
+
+      await PremiumLoader.animateTo(82, 320, {
+        barLeft: "STAGE 2 / 3 • SHA-256 & WHITELIST OK",
+        sub: "Decryption succeeded! Applying atomic restore...",
+        ringSub: "RESTORING",
+        stepStates: ["done", "done", "active"]
+      });
+
+      pendingEncryptedEnv = null;
+      if (inpDecryptPass) inpDecryptPass.value = "";
+      commitImportedStateAtomic(verifiedState);
+      closeModal("backupModal");
+      closeModal("decryptBackupModal");
+
+      await PremiumLoader.finish("Encrypted backup decrypted & restored!");
+      showUploadStatusModal(
+        true,
+        "DECRYPTED AES-256-GCM • SHA-256 OK",
+        "Backup Uploaded Successfully!",
+        "Your encrypted .json backup was decrypted, verified against tampering, and safely restored.",
+        [
+          { val: `${Object.keys(state.steps).length}/${DATA.chapters.reduce((a, c) => a + c.steps.length, 0)}`, lbl: "Steps" },
+          { val: `${Object.keys(state.keywords).length}/232`, lbl: "Keywords" },
+          { val: `${Object.keys(state.puzzles).length}/24`, lbl: "Puzzles" }
+        ]
+      );
+    } catch (err) {
+      PremiumLoader.abort();
+      if (decryptErrEl) {
+        decryptErrEl.textContent = err && err.message ? err.message : "Failed to decrypt backup file.";
+        decryptErrEl.classList.remove("hidden");
+      }
+    } finally {
+      if (btnDecryptConfirm) btnDecryptConfirm.disabled = false;
+    }
+  }
+
+  if (btnDecryptConfirm) btnDecryptConfirm.addEventListener("click", runPendingDecryption);
+  if (inpDecryptPass) {
+    inpDecryptPass.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); runPendingDecryption(); }
+    });
+  }
+  const btnDecryptCancel = document.getElementById("btn-decrypt-cancel");
+  if (btnDecryptCancel) {
+    btnDecryptCancel.addEventListener("click", () => {
+      pendingEncryptedEnv = null;
+      if (inpDecryptPass) inpDecryptPass.value = "";
+    });
+  }
+
+  // Backup Import (Strict .JSON + 24 KB Cap + Recursive Anti-Pollution + SHA-256 + AES-256-GCM + Atomic Rollback)
+  document.getElementById("input-import-json").addEventListener("change", e => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+
+    if (!/\.json$/i.test(file.name)) {
+      closeModal("backupModal");
+      showUploadStatusModal(
+        false,
+        "FORMAT REJECTED",
+        "Only .JSON Files Are Allowed!",
+        `File "${file.name}" was rejected. Backup import only accepts official .json files exported from this guide.`
+      );
+      return;
+    }
+    if (file.size === 0 || file.size > MAX_SAVE_BYTES) {
+      closeModal("backupModal");
+      showUploadStatusModal(
+        false,
+        "INVALID FILE SIZE",
+        "Backup Upload Rejected",
+        `File size is invalid (empty or exceeds the strict ${Math.round(MAX_SAVE_BYTES / 1024)} KB objective limit).`
+      );
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onerror = () => {
+      closeModal("backupModal");
+      showUploadStatusModal(false, "FILE READ ERROR", "Upload Failed", "Your browser could not read the selected .json file.");
+    };
+    reader.onload = async () => {
+      await PremiumLoader.start({
+        loaderTheme: state.theme,
+        modePill: "SECURE IMPORT • ZERO-XSS VERIFIER",
+        iconClass: "bi-upload",
+        title: "Verifying & Importing Backup, Please Wait...",
+        sub: "Scanning .JSON structure & blocking prototype pollution...",
+        ringSub: "VERIFYING",
+        grad1: "#059669",
+        grad2: "#0284c7",
+        steps: [
+          "Enforce .JSON cap (<= 24 KB) & scan for injection / pollution",
+          "Verify SHA-256 tamper seal & strict whitelist IDs",
+          "Apply atomic restore to Casebook (auto-rollback armed)"
+        ],
+        footer: "Zero-XSS DOM binding active • Previous progress snapshotted"
+      });
+
+      try {
+        const rawText = String(reader.result || "");
+        const parsed = safeJsonParse(rawText);
+
+        await PremiumLoader.animateTo(36, 280, {
+          barLeft: "STAGE 1 / 3 • STRUCTURE CLEAN",
+          stepStates: ["done", "active", "wait"],
+          sub: "Validating format signature & integrity metadata..."
+        });
+
+        if (parsed.format !== BACKUP_FORMAT) {
+          throw new Error("Backup format signature does not match this guide.");
+        }
+        if (typeof parsed.exportedAt !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/.test(parsed.exportedAt)) {
+          throw new Error("Invalid backup timestamp format.");
+        }
+
+        if (parsed.encrypted === true) {
+          const expectedEncKeys = ["crypto", "ct", "encrypted", "exportedAt", "format", "schemaVersion"];
+          const actualKeys = Object.keys(parsed).sort();
+          if (expectedEncKeys.length !== actualKeys.length || expectedEncKeys.some((k, i) => k !== actualKeys[i])) {
+            throw new Error("Encrypted backup structure does not match or fields were added/removed.");
+          }
+          if (parsed.schemaVersion !== BACKUP_SCHEMA_VERSION) {
+            throw new Error("Unsupported encrypted backup schema version.");
+          }
+          if (!isWebCryptoAvailable()) {
+            throw new Error("Cannot decrypt AES-256-GCM backup on an insecure context. Open this guide via HTTPS (GitHub Pages) or localhost.");
+          }
+          pendingEncryptedEnv = parsed;
+          PremiumLoader.abort();
+          closeModal("backupModal");
+          const fnEl = document.getElementById("decrypt-file-name");
+          if (fnEl) fnEl.textContent = file.name;
+          if (inpDecryptPass) inpDecryptPass.value = "";
+          if (decryptErrEl) { decryptErrEl.textContent = ""; decryptErrEl.classList.add("hidden"); }
+          openModal("decryptBackupModal");
+          setTimeout(() => { if (inpDecryptPass) inpDecryptPass.focus(); }, 60);
+          return;
+        }
+
+        const isV24 = parsed.schemaVersion === BACKUP_SCHEMA_VERSION;
+        const isLegacy = parsed.schemaVersion === 15 || parsed.schemaVersion === 13;
+        if (!isV24 && !isLegacy) {
+          throw new Error("Backup schema version does not match this guide.");
+        }
+        const expectedEnvKeys = isV24
+          ? ["data", "encrypted", "exportedAt", "format", "integrity", "schemaVersion"]
+          : ["data", "exportedAt", "format", "integrity", "schemaVersion"];
+        const actualEnvKeys = Object.keys(parsed).sort();
+        if (expectedEnvKeys.length !== actualEnvKeys.length || expectedEnvKeys.some((k, i) => k !== actualEnvKeys[i])) {
+          throw new Error("Backup file structure does not match or fields were added/removed. Please use an original .json file exported from this guide.");
+        }
+        if (isV24 && parsed.encrypted !== false) {
+          throw new Error("Invalid encryption flag in backup file.");
+        }
+        if (typeof parsed.integrity !== "string" || !/^[a-f0-9]{64}$/.test(parsed.integrity)) {
+          throw new Error("SHA-256 integrity seal is missing or malformed.");
+        }
+
+        const verifiedState = validateStatePayload(parsed.data, parsed.schemaVersion);
+        const activePepper = parsed.schemaVersion === 24
+          ? BACKUP_SEAL_PEPPER_V24
+          : (parsed.schemaVersion === 13 ? LEGACY_BACKUP_PEPPER_V13 : LEGACY_BACKUP_PEPPER_V15);
+        const computedHash = sha256Hex(canonicalJson(parsed.data) + "|" + activePepper);
+        if (!timingSafeEqual(computedHash, parsed.integrity)) {
+          throw new Error("SHA-256 integrity seal MISMATCH! The .json file was modified, had data added, or had fields removed.");
+        }
+
+        await PremiumLoader.animateTo(82, 320, {
+          barLeft: "STAGE 3 / 3 • ATOMIC STATE COMMIT",
+          sub: "SHA-256 seal matched! Applying atomic restore safely...",
+          ringSub: "RESTORING",
+          stepStates: ["done", "done", "active"]
+        });
+
+        commitImportedStateAtomic(verifiedState);
+        closeModal("backupModal");
+        closeModal("decryptBackupModal");
+        await PremiumLoader.finish("Backup verified & restored cleanly!");
+
+        showUploadStatusModal(
+          true,
+          "VERIFIED CLEAN .JSON • SHA-256 OK",
+          "Backup Uploaded Successfully!",
+          "Your .json file passed all security & SHA-256 anti-tamper checks with zero unauthorized edits. All progress has been restored.",
+          [
+            { val: `${Object.keys(state.steps).length}/${DATA.chapters.reduce((a, c) => a + c.steps.length, 0)}`, lbl: "Steps" },
+            { val: `${Object.keys(state.keywords).length}/232`, lbl: "Keywords" },
+            { val: `${Object.keys(state.puzzles).length}/24`, lbl: "Puzzles" }
+          ]
+        );
+      } catch (err) {
+        PremiumLoader.abort();
+        closeModal("backupModal");
+        showUploadStatusModal(
+          false,
+          "SECURITY • UPLOAD REJECTED",
+          "Invalid or Tampered Backup File",
+          err && err.message ? err.message : "The .json file is invalid or does not match the official backup schema."
+        );
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  document.getElementById("btn-reset-all").addEventListener("click", () => {
+    if (!confirm("Reset ALL progress (Walkthrough, 232 Keywords, 24 Puzzles, 15 Affection, 4 Floorplans, 6 Flowcharts, 50 Exam Qs)?")) return;
+    const keepTheme = state.theme || "dark";
+    state = defaultState();
+    state.theme = keepTheme;
+    saveState();
+    applyTheme(state.theme);
+    spoilerToggle.checked = state.spoilerShield;
+    document.body.classList.toggle("spoiler-shield-on", state.spoilerShield);
+    hideCompCb.checked = state.hideCompleted;
+    refreshAll();
+    closeModal("backupModal");
+    showToast("All progress reset.");
+  });
+
   // ---------- Unified Cinema Player Gesture & Ripple Engine (Shared by Opening & Prologue) ----------
   const PLAYBACK_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 

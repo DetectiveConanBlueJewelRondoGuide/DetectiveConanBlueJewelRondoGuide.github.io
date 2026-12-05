@@ -1,6 +1,6 @@
 <!--
 ================================================================================
-  DETECTIVE CONAN: RONDO OF THE BLUE JEWEL — INTERACTIVE 100% CASEBOOK (v32.1)
+  DETECTIVE CONAN: RONDO OF THE BLUE JEWEL — INTERACTIVE 100% CASEBOOK (v32)
 ================================================================================
   File           : index.html
   Edition Parity : 1:1 English ROM (conan_en_batch2_v73.nds)
@@ -20,7 +20,7 @@
     2. Ambient Layer        : GPU-composited background orbs, blueprint grid, and
                               hardware-accelerated scroll progress indicator.
     3. Sticky Glass Navbar  : Brand header, live 100% KPI readout, Theme Switcher,
-                              Ctrl+K Command Palette trigger, Progress Save & Backup,
+                              Ctrl+K Command Palette trigger, Encrypted Backup Vault,
                               and global Spoiler Shield toggle.
     4. Hero Bento & Cinema  : Live completion cards, Resume Next Step CTA, and the
                               unified Opening Movie MP4 Player (video/opening.mp4).
@@ -28,10 +28,9 @@
                               Floorplan | Memories | Conan Exam | Backgrounds | Tools | Fun Facts
     6. 10 Tab Panels        : Hydrated dynamically from window.CONAN_GUIDE_DATA.
     7. Overlays & Modals    : Media Lightbox, Slide-Over Keyword Drawer, Ctrl+K
-                              Command Palette, Progress Save & Protected Backup Modals,
+                              Command Palette, Hardened Backup + AES-256-GCM Modals,
                               and Calm Silk-Curtain Orbital Theme Loader.
-    8. Script Bootloader    : js/guide-data.js (Data) -> js/casebook-engine.js (Core)
-                              + on-demand lazy-loaded js/save-backup.js (Save Manager).
+    8. Script Bootloader    : js/guide-data.js (Data) -> js/app.js (Controller).
 ================================================================================
 -->
 <!DOCTYPE html>
@@ -68,7 +67,7 @@
   <!-- Glassmorphic Sticky Top Header -->
   <!-- ==================== GLOBAL STICKY GLASSMORPHIC NAVBAR ==================== -->
   <!-- Hosts brand identity, live completion meter, Theme Switcher (Dark/Light),
-       Ctrl+K Global Search, Progress Save & Backup, and Spoiler Shield toggle. -->
+       Ctrl+K Global Search, Encrypted Backup Vault, and Spoiler Shield toggle. -->
   <header class="glass-nav" id="top">
     <div class="nav-inner">
       <a class="brand-cluster" href="#top">
@@ -193,7 +192,7 @@
             <div class="hero-chips">
               <span class="stamp-verified"><i class="bi bi-patch-check-fill"></i> COMPLETE 100% CASEBOOK &bull; SUPER FULL HD</span>
               <span class="stamp-single"><i class="bi bi-stars"></i> 1-PLAYTHROUGH 100%</span>
-              <span class="stamp-save-lock"><i class="bi bi-shield-lock-fill"></i> LOCAL SAVE READY</span>
+              <span class="stamp-crypto"><i class="bi bi-shield-lock-fill"></i> AES-256-GCM READY</span>
             </div>
             <h1 class="hero-headline font-display">Detective Conan:<br><span class="text-gradient-jewel">Rondo of the Blue Jewel</span></h1>
             <div class="hero-quick-bar">
@@ -236,7 +235,7 @@
               <li><strong>Per-Chapter Keywords Found Tracker (232 Total):</strong> Track all <strong>38</strong> (Ch.1), <strong>41</strong> (Ch.2), <strong>42</strong> (Ch.3), <strong>42</strong> (Ch.4), <strong>43</strong> (Ch.5), and <strong>26</strong> (Final Ch.) keywords inline or in the dedicated Keywords tab &amp; quick drawer.</li>
               <li><strong>Interactive Keyword Cards (Hover &amp; Click):</strong> Hover over any highlighted Clue, Quote, or Person inside Rebuttals, Presents, or Keyword Mixes for a crisp card preview — click it to zoom full size!</li>
             <li><strong>All Characters Photo Board:</strong> Browse all 77 characters (60 profiles + 17 supporting &amp; NPC cast, from Prologue through Epilogue) organized cleanly by chapter in the <strong>Characters</strong> tab, complete with framed in-game photo boards, names, and bios.</li>
-            <li><strong>Full Case Flowcharts &amp; Anti-Spoiler Shields:</strong> All 6 full in-game Case Flowcharts, Puzzle Pieces, Floorplans (A&ndash;E markers), and Event CGs stay <em>locked &amp; blurred</em> until you check them off!</li>
+            <li><strong>Full Case Flowcharts &amp; Anti-Spoiler Vaults:</strong> All 6 full in-game Case Flowcharts, Puzzle Pieces, Floorplans (A&ndash;E markers), and Event CGs stay <em>locked &amp; blurred</em> until you check them off!</li>
             </ul>
           </div>
         </details>
@@ -708,7 +707,7 @@
     </div>
   </div>
 
-  <!-- Custom Save / Backup Modal (On-Demand Save Manager + Optional Password Lock) -->
+  <!-- Custom Save / Backup Modal (v24 Hardened Security + Optional AES-256-GCM) -->
   <div class="custom-modal" id="backupModal" aria-hidden="true">
     <div class="modal-backdrop-layer" data-close-modal="backupModal"></div>
     <div class="modal-box modal-sm">
@@ -717,36 +716,36 @@
         <button class="icon-close-btn" data-close-modal="backupModal" type="button" aria-label="Close"><i class="bi bi-x-lg"></i></button>
       </div>
       <div class="modal-content-body">
-        <p class="modal-desc">Your checklist (Walkthrough, 232 Keywords, 24 Puzzles, 15 Affection Choices, 4 Floorplans, 6 Flowcharts, 50 Exam Qs &amp; Theme) auto-saves locally. Export a verified or password-locked <code>.json</code> save file anytime.</p>
+        <p class="modal-desc">Your checklist (Walkthrough, 232 Keywords, 24 Puzzles, 15 Affection Choices, 4 Floorplans, 6 Flowcharts, 50 Exam Qs &amp; Theme) auto-saves locally. Export a signed or encrypted <code>.json</code> backup anytime.</p>
         <div class="backup-sec-badge">
           <i class="bi bi-shield-lock-fill"></i>
-          <span>Strict <strong>.JSON</strong> (24 KB Limit) &bull; Schema Verified &bull; Optional <strong>Password Lock</strong></span>
+          <span>Strict <strong>.JSON</strong> (24 KB Cap) &bull; Anti-Pollution &bull; SHA-256 + Optional <strong>AES-256-GCM</strong></span>
         </div>
         <div class="backup-enc-box" id="backup-enc-box">
           <label class="backup-enc-toggle" for="chk-encrypt-backup">
             <input type="checkbox" id="chk-encrypt-backup">
             <span class="enc-check-ui" aria-hidden="true"><i class="bi bi-check2"></i></span>
             <span class="enc-toggle-text">
-              <strong>Protect export with a Save Password</strong>
-              <small>Optional &bull; Locks your save file locally before downloading</small>
+              <strong>Encrypt export with Passphrase (AES-256-GCM)</strong>
+              <small>Optional &bull; Locks backup using PBKDF2-SHA256 (250,000 iterations)</small>
             </span>
           </label>
-          <div class="backup-lock-warn hidden" id="backup-lock-warn">
+          <div class="backup-crypto-warn hidden" id="backup-crypto-warn">
             <i class="bi bi-info-circle-fill"></i>
-            <span>Password lock requires HTTPS (GitHub Pages) or localhost. Standard verified .JSON export remains active.</span>
+            <span>Web Crypto API requires HTTPS (GitHub Pages) or localhost. Signed SHA-256 export remains active.</span>
           </div>
           <div class="backup-pass-panel hidden" id="backup-pass-panel">
             <div class="pass-field-wrap">
-              <input type="password" id="input-export-pass" class="pass-input" placeholder="Enter save password (min. 8 characters)..." autocomplete="new-password" maxlength="128">
-              <button type="button" class="pass-eye-btn" id="btn-eye-export-1" aria-label="Show or hide save password"><i class="bi bi-eye-fill"></i></button>
+              <input type="password" id="input-export-pass" class="pass-input" placeholder="Enter passphrase (min. 8 characters)..." autocomplete="new-password" maxlength="128">
+              <button type="button" class="pass-eye-btn" id="btn-eye-export-1" aria-label="Show or hide passphrase"><i class="bi bi-eye-fill"></i></button>
             </div>
             <div class="pass-field-wrap">
-              <input type="password" id="input-export-pass-confirm" class="pass-input" placeholder="Confirm save password..." autocomplete="new-password" maxlength="128">
-              <button type="button" class="pass-eye-btn" id="btn-eye-export-2" aria-label="Show or hide confirm save password"><i class="bi bi-eye-fill"></i></button>
+              <input type="password" id="input-export-pass-confirm" class="pass-input" placeholder="Confirm passphrase..." autocomplete="new-password" maxlength="128">
+              <button type="button" class="pass-eye-btn" id="btn-eye-export-2" aria-label="Show or hide confirm passphrase"><i class="bi bi-eye-fill"></i></button>
             </div>
             <div class="pass-strength-row">
               <div class="pass-strength-track"><div class="pass-strength-bar" id="export-pass-strength-bar"></div></div>
-              <span class="font-mono pass-strength-lbl" id="export-pass-strength-lbl">Enter save password</span>
+              <span class="font-mono pass-strength-lbl" id="export-pass-strength-lbl">Enter passphrase</span>
             </div>
             <div class="pass-inline-err hidden" id="export-pass-err" role="alert"></div>
           </div>
@@ -767,12 +766,12 @@
     </div>
   </div>
 
-  <!-- Unlock Protected Save File Modal -->
+  <!-- Unlock Encrypted Backup Passphrase Modal (v24 AES-256-GCM) -->
   <div class="custom-modal" id="decryptBackupModal" aria-hidden="true">
     <div class="modal-backdrop-layer" data-close-modal="decryptBackupModal"></div>
     <div class="modal-box modal-sm">
       <div class="modal-head">
-        <h4 class="font-display modal-title"><i class="bi bi-key-fill text-gold"></i> Unlock Protected Save</h4>
+        <h4 class="font-display modal-title"><i class="bi bi-key-fill text-gold"></i> Unlock Encrypted Backup</h4>
         <button class="icon-close-btn" data-close-modal="decryptBackupModal" type="button" aria-label="Close"><i class="bi bi-x-lg"></i></button>
       </div>
       <div class="modal-content-body">
@@ -780,14 +779,14 @@
           <i class="bi bi-file-earmark-lock2-fill"></i>
           <span id="decrypt-file-name">backup.json</span>
         </div>
-        <p class="modal-desc">This save file is password-protected. Enter your save password to verify its integrity and restore your progress.</p>
+        <p class="modal-desc">This backup is protected with <strong>AES-256-GCM</strong> encryption. Enter your passphrase to decrypt, verify its SHA-256 integrity seal, and restore your progress.</p>
         <div class="pass-field-wrap">
-          <input type="password" id="input-decrypt-pass" class="pass-input" placeholder="Enter save password..." autocomplete="current-password" maxlength="128">
-          <button type="button" class="pass-eye-btn" id="btn-eye-decrypt" aria-label="Show or hide save password"><i class="bi bi-eye-fill"></i></button>
+          <input type="password" id="input-decrypt-pass" class="pass-input" placeholder="Enter backup passphrase..." autocomplete="current-password" maxlength="128">
+          <button type="button" class="pass-eye-btn" id="btn-eye-decrypt" aria-label="Show or hide passphrase"><i class="bi bi-eye-fill"></i></button>
         </div>
         <div class="pass-inline-err hidden" id="decrypt-pass-err" role="alert"></div>
         <div class="backup-actions" style="margin-top:0.85rem;">
-          <button class="btn-primary-jewel" id="btn-decrypt-confirm" type="button"><i class="bi bi-unlock-fill"></i> <span>Unlock &amp; Import</span></button>
+          <button class="btn-primary-jewel" id="btn-decrypt-confirm" type="button"><i class="bi bi-unlock-fill"></i> <span>Decrypt &amp; Import</span></button>
           <button class="btn-solid-close" id="btn-decrypt-cancel" data-close-modal="decryptBackupModal" type="button">Cancel</button>
         </div>
       </div>
@@ -964,8 +963,8 @@
   </footer>
 
   <!-- ==================== SCRIPT BOOTLOADER (STRICT LOAD ORDER) ==================== -->
-  <!-- 1. Master 1:1 ROM dataset -> 2. Core Casebook UI engine (Save manager lazy-loads on click) -->
+  <!-- 1. Master 1:1 ROM dataset -> 2. Application controller & UI engine -->
   <script src="js/guide-data.js"></script>
-  <script src="js/casebook-engine.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>

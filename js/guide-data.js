@@ -1,6 +1,6 @@
 /**
  * =============================================================================
- * DETECTIVE CONAN: RONDO OF THE BLUE JEWEL — MASTER CASEBOOK DATASET (v32.1)
+ * DETECTIVE CONAN: RONDO OF THE BLUE JEWEL — MASTER CASEBOOK DATASET (v32)
  * =============================================================================
  * File        : js/guide-data.js
  * Global      : window.CONAN_GUIDE_DATA
@@ -8,7 +8,7 @@
  *               MD5: 6C6A762F52A91D4C4161983120C9D95C (346 English script files)
  *
  * ARCHITECTURE & SCHEMA OVERVIEW:
- *   - title / version       : Application title & release version banner (v32.1)
+ *   - title / version       : Application title & release version banner (v32)
  *   - totalKeywords (232)   : Complete in-game Keyword Casebook across Chapters 1-6
  *   - chapters (8)          : Chronological 100% single-playthrough Walkthrough
  *                             (Prologue, Chapters 1-5, Final Chapter, Epilogue)
@@ -39,14 +39,14 @@
  *                             (clean HUD plates, 384x384, zero Japanese pixel artifacts).
  *
  * MAINTENANCE CONTRACT:
- *   1. Always load js/guide-data.js BEFORE js/casebook-engine.js in index.html.
+ *   1. Always load js/guide-data.js BEFORE js/app.js in index.html.
  *   2. Every image path must resolve locally inside img/ for offline file:// & GitHub Pages.
  *   3. All stepIds, bgIds, and keyword IDs are cross-validated by the Release QA Suite.
  * =============================================================================
  */
 window.CONAN_GUIDE_DATA = {
   "title": "Detective Conan: Rondo of the Blue Jewel",
-  "version": "v32.1 • Complete 1:1 English Edition Walkthrough & Casebook (Super Full UHD)",
+  "version": "v32 • Complete 1:1 English Edition Walkthrough & Casebook (Super Full UHD)",
   "totalKeywords": 232,
   "chapters": [
     {
