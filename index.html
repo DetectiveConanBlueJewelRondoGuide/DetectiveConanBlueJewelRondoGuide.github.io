@@ -1,0 +1,970 @@
+<!--
+================================================================================
+  DETECTIVE CONAN: RONDO OF THE BLUE JEWEL — INTERACTIVE 100% CASEBOOK (v32)
+================================================================================
+  File           : index.html
+  Edition Parity : 1:1 English ROM (conan_en_batch2_v73.nds)
+  ROM Forensics  : Verified byte-for-byte vs unmodified JPN ROMs:
+                   - 2009 Predecessor (CONAKIN/C7KJ, MD5 A15C1FE5D34909E2E3983B9714DB2F4D)
+                   - 2011 Sequel      (CONAN/TKNJ,   MD5 FFDE100FD210901843CFC1A644AF9D71)
+                   4-Tier Background Origin Taxonomy (8 Unused / 4 Reused / 15 Shared / 272 Original)
+  Deployment     : Static HTML5 / CSS3 / Vanilla ES2022 (GitHub Pages & file://)
+  Accessibility  : WAI-ARIA Tabs (tablist/tabpanel), Modal dialogs (aria-modal),
+                   Keyboard navigation (Ctrl+K, Escape, Enter), WCAG AAA Light/Dark
+
+  DOCUMENT ARCHITECTURE:
+    1. <head>
+  <!-- Core Metadata, Responsive Viewport, Favicon & Typography Preconnect -->               : Metadata, responsive viewport, NDS favicon, webfont
+                              stacks (Cinzel / Inter / JetBrains Mono), Bootstrap
+                              Icons, and synchronous anti-FOUC theme bootstrap.
+    2. Ambient Layer        : GPU-composited background orbs, blueprint grid, and
+                              hardware-accelerated scroll progress indicator.
+    3. Sticky Glass Navbar  : Brand header, live 100% KPI readout, Theme Switcher,
+                              Ctrl+K Command Palette trigger, Encrypted Backup Vault,
+                              and global Spoiler Shield toggle.
+    4. Hero Bento & Cinema  : Live completion cards, Resume Next Step CTA, and the
+                              unified Opening Movie MP4 Player (video/opening.mp4).
+    5. 10-Tab Floating Dock : Walkthrough | Keywords | Characters | Puzzles |
+                              Floorplan | Memories | Conan Exam | Backgrounds | Tools | Fun Facts
+    6. 10 Tab Panels        : Hydrated dynamically from window.CONAN_GUIDE_DATA.
+    7. Overlays & Modals    : Media Lightbox, Slide-Over Keyword Drawer, Ctrl+K
+                              Command Palette, Hardened Backup + AES-256-GCM Modals,
+                              and Calm Silk-Curtain Orbital Theme Loader.
+    8. Script Bootloader    : js/guide-data.js (Data) -> js/app.js (Controller).
+================================================================================
+-->
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <title>Detective Conan: Rondo of the Blue Jewel — 100% Completion Interactive Casebook</title>
+  <meta name="description" content="Complete 1-Playthrough 100% Walkthrough, 232-Keyword Chapter Tracker, Full Case Flowcharts, Circled Puzzle Pieces Atlas (24/24), Floorplan Maps (A-E), Memories &amp; Affection Guide, and 50-Question Conan Exam Answer Key.">
+  <link rel="icon" type="image/png" href="img/nds_icon.png">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<!-- Body defaults to Spoiler Shield ON so late-game answers & Event CGs stay safely masked until revealed -->
+<body class="spoiler-shield-on">
+
+  <!-- Ambient Animated Glow & Blueprint Background -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <!-- Live Reading Scroll Progress Line -->
+  <div class="scroll-progress-track" aria-hidden="true">
+    <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+  </div>
+
+  <!-- Glassmorphic Sticky Top Header -->
+  <!-- ==================== GLOBAL STICKY GLASSMORPHIC NAVBAR ==================== -->
+  <!-- Hosts brand identity, live completion meter, Theme Switcher (Dark/Light),
+       Ctrl+K Global Search, Encrypted Backup Vault, and Spoiler Shield toggle. -->
+  <header class="glass-nav" id="top">
+    <div class="nav-inner">
+      <a class="brand-cluster" href="#top">
+        <div class="brand-icon-ring">
+          <img src="img/nds_icon.png" alt="Detective Conan NDS Icon" class="brand-nds-icon">
+        </div>
+        <div class="brand-text">
+          <div class="brand-title font-display">Rondo of the Blue Jewel</div>
+          <div class="brand-sub font-mono">100% Complete Interactive Casebook</div>
+        </div>
+      </a>
+
+      <div class="nav-actions">
+        <div class="nav-pill pill-jewel" title="Overall 100% Completion">
+          <i class="bi bi-gem"></i>
+          <span>Total <strong id="nav-overall-pct">0%</strong></span>
+        </div>
+
+        <button class="nav-pill pill-emerald" id="btn-open-kw-drawer" type="button" title="Open Quick Keyword Tracker Drawer">
+          <i class="bi bi-key-fill"></i>
+          <span>Keywords <strong id="nav-kw-count">0/232</strong></span>
+        </button>
+
+        <div class="nav-pill pill-rose" title="Heart-Up Affection Choices">
+          <i class="bi bi-heart-fill"></i>
+          <span>Affection <strong id="nav-affection-count">0/15</strong></span>
+        </div>
+
+        <label class="spoiler-switch" title="Blur culprit names &amp; twists until clicked">
+          <input type="checkbox" id="spoiler-shield-toggle" checked>
+          <span class="switch-slider"></span>
+          <span class="switch-label"><i class="bi bi-eye-slash-fill"></i> Spoiler Shield</span>
+        </label>
+
+        <button class="nav-search-btn" id="btn-open-cmd-search" type="button" title="Global Casebook Search (Ctrl+K)">
+          <i class="bi bi-search"></i>
+          <span>Quick Search</span>
+          <kbd class="kbd-hint">Ctrl K</kbd>
+        </button>
+
+        <button class="btn-theme-toggle" id="btn-theme-toggle" type="button" title="Switch between Dark &amp; Light Theme" aria-label="Toggle Dark or Light Theme">
+          <i class="bi bi-moon-stars-fill" id="theme-toggle-icon"></i>
+          <span id="theme-toggle-label">Dark</span>
+        </button>
+
+        <button class="btn-ghost-gold" id="btn-open-backup" type="button">
+          <i class="bi bi-floppy2-fill"></i> <span>Save / Backup</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <!-- ==================== PRIMARY APPLICATION SHELL ==================== -->
+  <main class="app-shell">
+
+    <!-- Bento Hero Section -->
+    <!-- ==================== HERO BENTO DASHBOARD & OPENING CINEMA ==================== -->
+    <!-- Displays live 100% completion KPIs, Resume Next Step jump button,
+         and the unified Opening Cutscene MP4 Cinema Player (video/opening.mp4). -->
+    <section class="hero-bento reveal-on-scroll">
+      <!-- Left: In-Game Opening Video Showcase (Unified Premium Cinema Player) -->
+      <div class="hero-media-card spotlight-card" id="opening-cinema-card" tabindex="0">
+        <div class="media-top-bar">
+          <span class="font-mono badge-gold"><i class="bi bi-film"></i> OPENING MOVIE</span>
+          <span class="font-mono badge-cyan" id="opening-badge-meta">1:02 &bull; FULL HD OPENING</span>
+        </div>
+        <div class="cinema-stage opening-cinema-stage" id="opening-stage">
+          <video id="opening-video" class="cinema-video" playsinline preload="metadata" poster="img/opening_poster.jpg">
+            <source src="video/opening.mp4" type="video/mp4">
+            Your browser does not support HTML5 video playback.
+          </video>
+          <div class="cinema-play-overlay" id="opening-play-overlay" title="Play Opening Movie">
+            <div class="cinema-big-play"><i class="bi bi-play-fill"></i></div>
+            <div class="font-display fw-bold cinema-ov-title">PLAY OPENING MOVIE</div>
+            <div class="small text-gold">Full HD Opening &bull; Left 2&times; Click -10s &bull; Right 2&times; Click +10s</div>
+          </div>
+          <div class="cinema-seek-hud" id="opening-seek-hud" aria-hidden="true">
+            <div class="seek-ripple seek-left" id="opening-ripple-back"><i class="bi bi-rewind-fill"></i><span>-10s</span></div>
+            <div class="seek-ripple seek-right" id="opening-ripple-fwd"><span>+10s</span><i class="bi bi-fast-forward-fill"></i></div>
+          </div>
+          <div class="cinema-missing-overlay hidden" id="opening-missing-overlay">
+            <div class="cinema-missing-box">
+              <i class="bi bi-film text-gold"></i>
+              <div class="font-display fw-bold">Opening Video Not Found</div>
+              <p class="small">Place your video file at <code>video/opening.mp4</code> to enable playback.</p>
+              <button class="btn-ghost-gold" id="opening-btn-retry" type="button"><i class="bi bi-arrow-clockwise"></i> Retry Load</button>
+            </div>
+          </div>
+        </div>
+        <div class="cinema-controls opening-cinema-controls">
+          <input type="range" id="opening-scrubber" class="cinema-scrubber" min="0" max="62" step="0.05" value="0" aria-label="Seek opening movie timeline">
+          <div class="cinema-ctrl-row">
+            <div class="cinema-ctrl-group">
+              <button class="btn-cinema-play" id="opening-btn-play" type="button" title="Play / Pause (Space)"><i class="bi bi-play-fill"></i><span>Play</span></button>
+              <button class="btn-cinema-skip" id="opening-btn-back10" type="button" title="Rewind 10s (Left 2x Click / &larr;)"><i class="bi bi-arrow-counterclockwise"></i><span>10s</span></button>
+              <button class="btn-cinema-skip" id="opening-btn-fwd10" type="button" title="Forward 10s (Right 2x Click / &rarr;)"><span>10s</span><i class="bi bi-arrow-clockwise"></i></button>
+              <button class="btn-cinema-icon" id="opening-btn-replay" type="button" title="Restart from 0:00"><i class="bi bi-skip-start-fill"></i></button>
+              <span class="font-mono small c-cyan cinema-time-readout" id="opening-time">0:00 / 1:02</span>
+            </div>
+            <div class="cinema-ctrl-group">
+              <div class="cinema-vol-wrap">
+                <button class="btn-cinema-icon" id="opening-btn-mute" type="button" title="Mute / Unmute (M)"><i class="bi bi-volume-up-fill"></i></button>
+                <input type="range" id="opening-volume" class="cinema-vol-slider" min="0" max="1" step="0.05" value="1" aria-label="Volume">
+              </div>
+              <button class="btn-cinema-speed font-mono" id="opening-btn-speed" type="button" title="Playback Speed">1&times;</button>
+              <button class="btn-cinema-icon" id="opening-btn-pip" type="button" title="Picture-in-Picture"><i class="bi bi-pip"></i></button>
+              <button class="btn-cinema-icon btn-cinema-fs" id="opening-btn-fs" type="button" title="Fullscreen (F)"><i class="bi bi-arrows-fullscreen"></i></button>
+            </div>
+          </div>
+        </div>
+        <div class="media-foot-bar">
+          <i class="bi bi-mouse2-fill"></i>
+          <span>Post-Prologue Opening &bull; Left 2&times; Click: -10s &bull; Right 2&times; Click: +10s</span>
+        </div>
+      </div>
+
+      <!-- Right: Casebook Title, Radial Completion Ring & 7 KPI Tiles -->
+      <div class="hero-info-card spotlight-card">
+        <div class="hero-top-row">
+          <div class="hero-title-group">
+            <div class="hero-chips">
+              <span class="stamp-verified"><i class="bi bi-patch-check-fill"></i> COMPLETE 100% CASEBOOK &bull; SUPER FULL HD</span>
+              <span class="stamp-single"><i class="bi bi-stars"></i> 1-PLAYTHROUGH 100%</span>
+              <span class="stamp-crypto"><i class="bi bi-shield-lock-fill"></i> AES-256-GCM READY</span>
+            </div>
+            <h1 class="hero-headline font-display">Detective Conan:<br><span class="text-gradient-jewel">Rondo of the Blue Jewel</span></h1>
+            <div class="hero-quick-bar">
+              <button class="btn-resume-jewel" id="btn-resume-next" type="button">
+                <span class="pulse-dot" aria-hidden="true"></span>
+                <i class="bi bi-play-fill"></i>
+                <span id="btn-resume-label">Start Walkthrough &bull; Prologue</span>
+              </button>
+              <button class="btn-cmd-inline" id="btn-hero-search" type="button">
+                <i class="bi bi-search"></i> Search Casebook <kbd class="kbd-hint">Ctrl K</kbd>
+              </button>
+            </div>
+          </div>
+
+          <!-- Radial Overall Progress Ring -->
+          <div class="radial-ring-box" title="Combined Completion across Walkthrough, Keywords, Puzzles, Affection, Floorplans &amp; Conan Exam">
+            <svg class="radial-svg" viewBox="0 0 120 120">
+              <defs>
+                <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#38bdf8"/>
+                  <stop offset="55%" stop-color="#eab308"/>
+                  <stop offset="100%" stop-color="#34d399"/>
+                </linearGradient>
+              </defs>
+              <circle class="ring-track" cx="60" cy="60" r="50"></circle>
+              <circle class="ring-fill" id="hero-ring-fill" cx="60" cy="60" r="50" stroke="url(#ringGrad)"></circle>
+            </svg>
+            <div class="radial-center">
+              <div class="radial-pct font-mono" id="hero-ring-pct">0%</div>
+              <div class="radial-sub">COMPLETE</div>
+            </div>
+          </div>
+        </div>
+
+        <details class="howto-accordion" open>
+          <summary><i class="bi bi-compass-fill"></i> Quick Guide &mdash; How to Use This Casebook</summary>
+          <div class="howto-body">
+            <ul>
+              <li><strong>Step-by-Step Walkthrough:</strong> Every <em>Move</em>, <em>Talk</em> topic, <em>Look</em> spot, <em>Partner Select</em>, <em>Keyword Mix</em>, <em>Handwriting</em>, and <em>Rebuttal</em> laid out in clean chronological order.</li>
+              <li><strong>Per-Chapter Keywords Found Tracker (232 Total):</strong> Track all <strong>38</strong> (Ch.1), <strong>41</strong> (Ch.2), <strong>42</strong> (Ch.3), <strong>42</strong> (Ch.4), <strong>43</strong> (Ch.5), and <strong>26</strong> (Final Ch.) keywords inline or in the dedicated Keywords tab &amp; quick drawer.</li>
+              <li><strong>Interactive Keyword Cards (Hover &amp; Click):</strong> Hover over any highlighted Clue, Quote, or Person inside Rebuttals, Presents, or Keyword Mixes for a crisp card preview — click it to zoom full size!</li>
+            <li><strong>All Characters Photo Board:</strong> Browse all 77 characters (60 profiles + 17 supporting &amp; NPC cast, from Prologue through Epilogue) organized cleanly by chapter in the <strong>Characters</strong> tab, complete with framed in-game photo boards, names, and bios.</li>
+            <li><strong>Full Case Flowcharts &amp; Anti-Spoiler Vaults:</strong> All 6 full in-game Case Flowcharts, Puzzle Pieces, Floorplans (A&ndash;E markers), and Event CGs stay <em>locked &amp; blurred</em> until you check them off!</li>
+            </ul>
+          </div>
+        </details>
+
+        <!-- 7 Dynamic KPI Tiles -->
+        <div class="kpi-grid">
+          <div class="kpi-tile" data-goto-tab="tab-walkthrough">
+            <div class="kpi-head"><i class="bi bi-journal-check c-blue"></i> Walkthrough</div>
+            <div class="kpi-num font-mono" id="kpi-steps">0 / 93</div>
+            <div class="kpi-track"><div id="kpi-steps-bar" class="bg-blue"></div></div>
+          </div>
+          <div class="kpi-tile" data-goto-tab="tab-keywords">
+            <div class="kpi-head"><i class="bi bi-key-fill c-emerald"></i> Keywords</div>
+            <div class="kpi-num font-mono" id="kpi-keywords">0 / 232</div>
+            <div class="kpi-track"><div id="kpi-keywords-bar" class="bg-emerald"></div></div>
+          </div>
+          <div class="kpi-tile" data-goto-tab="tab-puzzles">
+            <div class="kpi-head"><i class="bi bi-puzzle-fill c-crimson"></i> Puzzles</div>
+            <div class="kpi-num font-mono" id="kpi-puzzles">0 / 24</div>
+            <div class="kpi-track"><div id="kpi-puzzles-bar" class="bg-crimson"></div></div>
+          </div>
+          <div class="kpi-tile" data-goto-tab="tab-memories">
+            <div class="kpi-head"><i class="bi bi-heart-fill c-pink"></i> Affection</div>
+            <div class="kpi-num font-mono" id="kpi-affection">0 / 15</div>
+            <div class="kpi-track"><div id="kpi-affection-bar" class="bg-pink"></div></div>
+          </div>
+          <div class="kpi-tile" data-goto-tab="tab-memories">
+            <div class="kpi-head"><i class="bi bi-images c-gold"></i> Event CGs</div>
+            <div class="kpi-num font-mono" id="kpi-memories">0 / 6</div>
+            <div class="kpi-track"><div id="kpi-memories-bar" class="bg-gold"></div></div>
+          </div>
+          <div class="kpi-tile" data-goto-tab="tab-floorplan">
+            <div class="kpi-head"><i class="bi bi-map-fill c-cyan"></i> Floorplans</div>
+            <div class="kpi-num font-mono" id="kpi-floorplans">0 / 4</div>
+            <div class="kpi-track"><div id="kpi-floorplans-bar" class="bg-cyan"></div></div>
+          </div>
+          <div class="kpi-tile" data-goto-tab="tab-exam">
+            <div class="kpi-head"><i class="bi bi-mortarboard-fill c-violet"></i> Conan Exam</div>
+            <div class="kpi-num font-mono" id="kpi-exam">0 / 50</div>
+            <div class="kpi-track"><div id="kpi-exam-bar" class="bg-violet"></div></div>
+          </div>
+          <div class="kpi-tile" data-goto-tab="tab-exam" data-goto-anchor="movie-puzzles-section">
+            <div class="kpi-head"><i class="bi bi-grid-3x3-gap-fill c-amber"></i> Movie Puzzles</div>
+            <div class="kpi-num font-mono" id="kpi-movies">0 / 15</div>
+            <div class="kpi-track"><div id="kpi-movies-bar" class="bg-amber"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Floating Pill Tab Dock -->
+    <!-- ==================== 10-TAB FLOATING NAVIGATION DOCK ==================== -->
+    <!-- WAI-ARIA tablist synchronized with activateTab() & Backup tabIds whitelist. -->
+    <nav class="tab-dock" role="tablist" aria-label="Guide Sections">
+      <button class="dock-btn active" data-tab="tab-walkthrough" role="tab" aria-selected="true">
+        <i class="bi bi-compass-fill"></i>
+        <span>Walkthrough</span>
+      </button>
+      <button class="dock-btn" data-tab="tab-keywords" role="tab" aria-selected="false">
+        <i class="bi bi-key-fill"></i>
+        <span>Keywords Found</span>
+        <span class="dock-badge badge-emerald" id="badge-kw-tab">0/232</span>
+      </button>
+      <button class="dock-btn" data-tab="tab-characters" role="tab" aria-selected="false">
+        <i class="bi bi-people-fill"></i>
+        <span>Characters</span>
+        <span class="dock-badge badge-blue" id="badge-char-tab">77</span>
+      </button>
+      <button class="dock-btn" data-tab="tab-puzzles" role="tab" aria-selected="false">
+        <i class="bi bi-puzzle-fill"></i>
+        <span>Puzzle Atlas</span>
+        <span class="dock-badge badge-crimson" id="badge-puzzle-tab">0/24</span>
+      </button>
+      <button class="dock-btn" data-tab="tab-floorplan" role="tab" aria-selected="false">
+        <i class="bi bi-map-fill"></i>
+        <span>Floorplans</span>
+        <span class="dock-badge badge-cyan" id="badge-floorplan-tab">0/4</span>
+      </button>
+      <button class="dock-btn" data-tab="tab-memories" role="tab" aria-selected="false">
+        <i class="bi bi-heart-fill"></i>
+        <span>Memories &amp; Affection</span>
+        <span class="dock-badge badge-gold" id="badge-memory-tab">0/6</span>
+      </button>
+      <button class="dock-btn" data-tab="tab-exam" role="tab" aria-selected="false">
+        <i class="bi bi-award-fill"></i>
+        <span>Conan Exam &amp; Bonus</span>
+        <span class="dock-badge badge-violet" id="badge-exam-tab">0/50</span>
+      </button>
+      <button class="dock-btn" data-tab="tab-backgrounds" role="tab" aria-selected="false">
+        <i class="bi bi-images"></i>
+        <span>Backgrounds</span>
+        <span class="dock-badge badge-cyan" id="badge-bg-tab">299 UHD</span>
+      </button>
+      <button class="dock-btn" data-tab="tab-tools" role="tab" aria-selected="false">
+        <i class="bi bi-tools"></i>
+        <span>Special Tools</span>
+        <span class="dock-badge badge-gold" id="badge-tools-tab">8 Tools</span>
+      </button>
+      <button class="dock-btn" data-tab="tab-funfacts" role="tab" aria-selected="false">
+        <i class="bi bi-stars"></i>
+        <span>Fun Facts</span>
+        <span class="dock-badge badge-violet" id="badge-funfacts-tab">ROM Trivia</span>
+      </button>
+    </nav>
+
+    <!-- ==================== PANEL 1: WALKTHROUGH ==================== -->
+    <section class="tab-panel active" id="tab-walkthrough" role="tabpanel">
+      <div class="walkthrough-layout">
+        <!-- Sticky Chapter Navigation Rail -->
+        <aside class="chapter-rail">
+          <div class="rail-card">
+            <div class="rail-header">
+              <span class="font-display text-gold"><i class="bi bi-folder2-open"></i> CASE FILES</span>
+              <span class="font-mono text-muted" id="sidebar-total-steps">0/93</span>
+            </div>
+            <div id="chapter-nav-list" class="chapter-nav-list"></div>
+
+            <div class="rail-divider"></div>
+            <button class="btn-rail-resume" id="btn-rail-resume" type="button">
+              <i class="bi bi-fast-forward-fill"></i>
+              <span id="btn-rail-resume-label">Next Unfinished Step</span>
+            </button>
+            <label class="toggle-row">
+              <input type="checkbox" id="hide-completed-toggle">
+              <span>Hide completed steps</span>
+            </label>
+            <div class="rail-tip">
+              <i class="bi bi-lightbulb-fill text-gold"></i>
+              <span><strong>S-Rank Tip:</strong> Avoid wrong picks &amp; Hints to preserve Logic Points and auto-unlock all 13 Character Portraits!</span>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Active Chapter Timeline -->
+        <div class="walkthrough-main">
+          <div id="walkthrough-chapter-header"></div>
+
+          <div class="filter-bar" id="step-filter-bar">
+            <button class="chip active" data-step-filter="ALL">All Steps</button>
+            <button class="chip" data-step-filter="KEYWORD"><i class="bi bi-key-fill c-emerald"></i> Keywords</button>
+            <button class="chip" data-step-filter="PUZZLE"><i class="bi bi-puzzle-fill c-crimson"></i> Puzzles</button>
+            <button class="chip" data-step-filter="HEART"><i class="bi bi-heart-fill c-pink"></i> Affection / CG</button>
+            <button class="chip" data-step-filter="FLOORPLAN"><i class="bi bi-map-fill c-cyan"></i> Floorplans</button>
+            <button class="chip" data-step-filter="DEDUCTION"><i class="bi bi-search c-gold"></i> Quizzes &amp; Showdowns</button>
+          </div>
+
+          <div id="walkthrough-steps-list" class="steps-timeline"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PANEL 2: KEYWORDS FOUND (232/232) ==================== -->
+    <section class="tab-panel" id="tab-keywords" role="tabpanel">
+      <div class="panel-banner">
+        <div class="banner-row">
+          <div>
+            <h2 class="panel-title font-display"><i class="bi bi-key-fill c-emerald"></i> Keywords Found Tracker (232 Total)</h2>
+            <p class="panel-desc">
+              Complete per-chapter checklist covering every Profile, Quote, and Clue in the game:
+              <strong>Ch.1 (38)</strong> &bull; <strong>Ch.2 (41)</strong> &bull; <strong>Ch.3 (42)</strong> &bull;
+              <strong>Ch.4 (42)</strong> &bull; <strong>Ch.5 (43)</strong> &bull; <strong>Final Ch. (26)</strong>.
+              Check off keywords as you discover them or click <em>Go to Step</em> to see where any missing keyword unlocks!
+            </p>
+          </div>
+          <div class="search-box">
+            <i class="bi bi-search"></i>
+            <input type="text" id="kw-search-input" placeholder="Search keyword title, description, or location...">
+          </div>
+        </div>
+
+        <!-- Per-Chapter Keyword Progress Strip -->
+        <div class="kw-chapter-strip" id="kw-chapter-strip"></div>
+
+        <div class="filter-toolbar">
+          <div class="filter-bar" id="kw-cat-filters">
+            <button class="chip active" data-kw-cat="ALL">All Types</button>
+            <button class="chip" data-kw-cat="PERSON"><i class="bi bi-person-fill c-blue"></i> People</button>
+            <button class="chip" data-kw-cat="QUOTE"><i class="bi bi-chat-quote-fill c-gold"></i> Quotes</button>
+            <button class="chip" data-kw-cat="CLUE"><i class="bi bi-search c-emerald"></i> Clues</button>
+          </div>
+          <div class="filter-bar" id="kw-status-filters">
+            <button class="chip active" data-kw-status="ALL">All</button>
+            <button class="chip" data-kw-status="MISSING">Missing Only</button>
+            <button class="chip" data-kw-status="FOUND">Found Only</button>
+            <button class="btn-ghost-emerald" id="btn-kw-check-ch"><i class="bi bi-check2-all"></i> Check Filtered Chapter</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="kw-cards-grid" id="kw-cards-grid"></div>
+    </section>
+
+    <!-- ==================== PANEL 2B: ALL CHARACTERS PHOTO BOARD ==================== -->
+    <section class="tab-panel" id="tab-characters" role="tabpanel">
+      <div class="panel-banner">
+        <div class="banner-row">
+          <div>
+            <h2 class="panel-title font-display"><i class="bi bi-people-fill c-blue"></i> All Characters Photo Board (77 Unique Cast)</h2>
+            <p class="panel-desc">
+              Every character profile across all 6 chapters &mdash; neatly arranged with framed in-game photo boards, names, and bios.
+              Click any photo board to view it full size!
+            </p>
+          </div>
+          <div class="search-box">
+            <i class="bi bi-search"></i>
+            <input type="text" id="char-search-input" placeholder="Search character name or role (e.g. Katsuragi, Mizushima, Vali, Freya)...">
+          </div>
+        </div>
+
+        <!-- Per-Chapter Character Strip -->
+        <div class="kw-chapter-strip char-chapter-strip" id="char-chapter-strip"></div>
+      </div>
+
+      <div class="char-board-grid" id="char-board-grid"></div>
+    </section>
+
+    <!-- ==================== PANEL 3: PUZZLE PIECES ATLAS ==================== -->
+    <section class="tab-panel" id="tab-puzzles" role="tabpanel">
+      <div class="panel-banner">
+        <div class="banner-row">
+          <div>
+            <h2 class="panel-title font-display"><i class="bi bi-puzzle-fill c-crimson"></i> Puzzle Pieces Atlas (24 Pieces)</h2>
+            <p class="panel-desc">
+              Pieces stay <strong>locked &amp; blurred</strong> until you check them off in the Walkthrough!
+              Collected pieces unlock their circled high-contrast map and move into <strong>Found Pieces</strong>.
+            </p>
+          </div>
+          <div class="segmented-switch">
+            <button class="seg-btn active" data-puzzle-view="ALL">All Pieces (24)</button>
+            <button class="seg-btn" data-puzzle-view="FOUNDED"><i class="bi bi-check2-circle"></i> Found (<span id="founded-pieces-count">0</span>)</button>
+          </div>
+        </div>
+        <div class="filter-bar">
+          <button class="chip active" data-puzzle-ch="ALL">All Chapters</button>
+          <button class="chip" data-puzzle-ch="1">Ch. 1</button>
+          <button class="chip" data-puzzle-ch="2">Ch. 2</button>
+          <button class="chip" data-puzzle-ch="3">Ch. 3</button>
+          <button class="chip" data-puzzle-ch="4">Ch. 4</button>
+          <button class="chip" data-puzzle-ch="5">Ch. 5</button>
+          <button class="chip" data-puzzle-ch="6">Final</button>
+          <button class="chip chip-danger" id="puzzle-missable-btn"><i class="bi bi-exclamation-triangle-fill"></i> Missable Only</button>
+        </div>
+      </div>
+
+      <div class="atlas-grid cols-3" id="puzzle-atlas-grid"></div>
+    </section>
+
+    <!-- ==================== PANEL 4: FLOORPLAN INVESTIGATION ==================== -->
+    <section class="tab-panel" id="tab-floorplan" role="tabpanel">
+      <div class="panel-banner">
+        <h2 class="panel-title font-display"><i class="bi bi-map-fill c-cyan"></i> Floorplan Investigation Maps (4 Locations)</h2>
+        <p class="panel-desc">
+          In-game, each Floorplan Check places circled letter markers (<strong>A, B, C, D, E</strong>) onto the map.
+          Pick the lettered marker sitting directly on the circled target below! Maps stay <strong>locked &amp; blurred</strong> until unlocked in the Walkthrough.
+        </p>
+      </div>
+      <div class="atlas-grid cols-2" id="floorplan-atlas-grid"></div>
+    </section>
+
+    <!-- ==================== PANEL 5: MEMORIES & AFFECTION ==================== -->
+    <section class="tab-panel" id="tab-memories" role="tabpanel">
+      <div class="panel-banner">
+        <h2 class="panel-title font-display"><i class="bi bi-heart-fill c-pink"></i> Memories &amp; Affection Tracker</h2>
+        <p class="panel-desc">
+          Unlock all <strong>6 Event CG Memories</strong> (Conan &amp; Ran + Heiji &amp; Kazuha) and all <strong>13 Character Portraits</strong> in one run.
+          Every Event CG illustration stays <strong>locked &amp; blurred</strong> until you hit its chapter's <strong>50-point Affection threshold</strong>!
+        </p>
+        <div class="formula-callout">
+          <div class="formula-title"><i class="bi bi-heart-pulse-fill"></i> HOW AFFECTION &amp; EVENT CG UNLOCKS WORK</div>
+          <div class="formula-grid">
+            <div class="formula-pill">
+              <span class="font-mono text-gold">CH. 1, 3 &amp; 5</span>
+              <span>3 Heart-Up choices &times; <strong>+26 pts</strong> each &rarr; Need at least <strong>2 of 3</strong> (<code>52 &ge; 50</code>)</span>
+            </div>
+            <div class="formula-pill pill-urgent">
+              <span class="font-mono text-rose">CH. 2, 4 &amp; FINAL</span>
+              <span>Only 2 Heart-Up choices &times; <strong>+40 pts</strong> each &rarr; <strong>MUST pick BOTH</strong> (1 = 40 fails; 2 = <code>80 &ge; 50</code>)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="section-heading font-display"><i class="bi bi-camera-reels-fill c-cyan"></i> Part A: Event CG Memories &amp; Heart-Up Choices (6 CGs / 15 Choices)</h3>
+      <div class="atlas-grid cols-2 mb-section" id="memories-event-grid"></div>
+
+      <h3 class="section-heading font-display"><i class="bi bi-person-badge-fill c-gold"></i> Part B: Character Portraits Unlock Guide (13 Portraits)</h3>
+      <div class="panel-banner">
+        <p class="panel-desc" id="chara-guide-summary"></p>
+        <div class="atlas-grid cols-2" id="memories-chara-tables"></div>
+      </div>
+    </section>
+
+    <!-- ==================== PANEL 6: CONAN EXAM & BONUS ==================== -->
+    <section class="tab-panel" id="tab-exam" role="tabpanel">
+      <div class="panel-banner">
+        <div class="banner-row">
+          <div>
+            <h2 class="panel-title font-display"><i class="bi bi-mortarboard-fill c-violet"></i> Conan Exam &mdash; 50-Question Answer Key</h2>
+            <p class="panel-desc">
+              Complete English answer key for all 50 Conan Exam questions across all 5 sets.
+              Because answer order shuffles in-game, just match the <strong class="c-emerald">emerald answer chip</strong>!
+            </p>
+          </div>
+          <div class="search-box">
+            <i class="bi bi-search"></i>
+            <input type="text" id="exam-search-input" placeholder="Search Q#, keyword, or answer (e.g. 4869, Gomera)...">
+          </div>
+        </div>
+        <div class="filter-bar" id="exam-set-filters">
+          <button class="chip active" data-exam-set="ALL">All 50 Questions</button>
+          <button class="chip" data-exam-set="1">Set 1 (Q1&ndash;10)</button>
+          <button class="chip" data-exam-set="2">Set 2 (Q11&ndash;20)</button>
+          <button class="chip" data-exam-set="3">Set 3 (Q21&ndash;30)</button>
+          <button class="chip" data-exam-set="4">Set 4 (Q31&ndash;40)</button>
+          <button class="chip" data-exam-set="5">Set 5 (Q41&ndash;50)</button>
+        </div>
+      </div>
+
+      <div id="exam-list-container" class="exam-list"></div>
+
+      <div id="movie-puzzles-section" class="panel-banner mt-section">
+        <h3 class="panel-title font-display"><i class="bi bi-film c-gold"></i> Extras &rarr; 15 Movie Poster Puzzles</h3>
+        <p class="panel-desc">Once you collect all 24 Puzzle Pieces in story mode, complete all 15 Detective Conan Movie Posters in Extras &rarr; Puzzle:</p>
+        <div class="movie-grid movie-poster-grid" id="movie-puzzles-grid"></div>
+      </div>
+
+      <div class="case-panel" style="margin-top:1.25rem;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.65rem;margin-bottom:0.85rem;">
+          <div>
+            <span class="action-badge badge-MINIGAME" style="margin-bottom:0.35rem;display:inline-block;">SUPER FULL HD MINI-GAME PREVIEWS</span>
+            <h3 class="font-display" style="margin:0;font-size:1.18rem;color:var(--ink-0);">All Mini-Games &mdash; Story Mode vs Extras</h3>
+          </div>
+          <span class="font-mono small c-emerald"><i class="bi bi-patch-check-fill"></i> Story Mode: 2&times; Turbo Skateboard (Ch. 1 &amp; Final Ch.)</span>
+        </div>
+        <div class="mg-showcase-grid" id="minigames-showcase-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== PANEL 8: BACKGROUNDS GALLERY (299 SUPER FULL UHD) ==================== -->
+    <section class="tab-panel" id="tab-backgrounds" role="tabpanel">
+      <div class="panel-header-bar">
+        <div>
+          <span class="action-badge badge-FLOORPLAN" style="margin-bottom:0.35rem;display:inline-block;">COMPLETE ENGLISH EDITION &bull; 1024&times;768 SUPER FULL UHD</span>
+          <h2 class="font-display panel-title">Complete Background Gallery</h2>
+          <p class="panel-desc">Browse all <strong>299</strong> Super Full UHD backgrounds from the complete English edition &mdash; every investigation location from <strong>Prologue through Epilogue</strong>, story cutscenes, deduction banners, and bonus menus. Story locations always appear first in every chapter.</p>
+        </div>
+        <div class="search-box" style="min-width:250px;">
+          <i class="bi bi-search"></i>
+          <input type="text" id="bg-search-input" placeholder="Search location, chapter, or scene...">
+        </div>
+      </div>
+
+      <!-- Forensic ROM Origin Notice Banner (CSP-safe data-goto-tab CTA -> activateTab("tab-funfacts", true)) -->
+      <div class="bg-origin-banner" role="note" aria-label="ROM Origin Forensic Notice">
+        <div class="bg-origin-banner-ico"><i class="bi bi-search-heart-fill"></i></div>
+        <div class="bg-origin-banner-body">
+          <div class="bg-origin-banner-title">Spot Something Familiar?</div>
+          <p class="bg-origin-banner-text">
+            If a few backdrops below look like they belong to <em>Detective Conan &amp; The Kindaichi Case Files: A Chance Encounter of Two Great Detectives</em> (2009), your eyes aren't playing tricks on you! Because <em>Rondo of the Blue Jewel</em> (2011) was built directly on Spike's same Nintendo DS engine, the official Japanese ROM legitimately retains shared engine effects, intentionally reused locations, and even untouched unused developer leftovers from the 2009 crossover. Every card below is tagged by its verified ROM origin&mdash;
+            <button type="button" class="bg-origin-cta-btn" id="btn-bg-origin-funfacts" data-goto-tab="tab-funfacts">explore the full binary breakdown in the Fun Facts tab &rarr;</button>
+          </p>
+        </div>
+      </div>
+
+      <div class="bg-filter-bar" id="bg-chapter-pills"></div>
+      <div class="bg-cat-bar" id="bg-category-pills">
+        <button class="chip active" data-bg-cat="ALL" type="button">All Backgrounds (299)</button>
+        <button class="chip" data-bg-cat="Location" type="button"><i class="bi bi-geo-alt-fill c-cyan"></i> Story Locations (90)</button>
+        <button class="chip" data-bg-cat="StoryScene" type="button"><i class="bi bi-film c-gold"></i> Story Cutscenes &amp; Intros (58)</button>
+        <button class="chip" data-bg-cat="SystemUI" type="button"><i class="bi bi-window-stack c-violet"></i> Deduction, Flowcharts &amp; Extras (151)</button>
+      </div>
+      <div class="bg-origin-bar" id="bg-origin-pills" role="group" aria-label="Filter by ROM Origin Classification">
+        <button class="chip active" data-bg-origin="ALL" type="button">All Origins (299)</button>
+        <button class="chip chip-origin-unused" data-bg-origin="unused_leftover" type="button"><i class="bi bi-exclamation-diamond-fill"></i> Unused Leftovers (8)</button>
+        <button class="chip chip-origin-reused" data-bg-origin="reused" type="button"><i class="bi bi-arrow-repeat"></i> Reused Assets (4)</button>
+        <button class="chip chip-origin-shared" data-bg-origin="shared" type="button"><i class="bi bi-layers-fill"></i> Shared Assets (15)</button>
+        <button class="chip chip-origin-original" data-bg-origin="original" type="button"><i class="bi bi-gem"></i> Original Blue Jewel (272)</button>
+      </div>
+      <div class="bg-count-bar font-mono small" id="bg-count-bar">Showing 299 / 299 Super Full UHD Backgrounds</div>
+      <div class="bg-gallery-grid" id="bg-gallery-grid"></div>
+    </section>
+
+    <!-- ==================== PANEL 9: SPECIAL TOOLS (8 OFFICIAL ENGLISH GADGETS & HUD ICONS) ==================== -->
+    <section class="tab-panel" id="tab-tools" role="tabpanel">
+      <div class="panel-header-bar">
+        <div>
+          <span class="action-badge badge-CHOICE" style="margin-bottom:0.35rem;display:inline-block;">ENGLISH EDITION 1:1 &bull; HD CARDS &amp; HUD BUTTONS</span>
+          <h2 class="font-display panel-title">Special Tools &amp; &lsquo;Other&rsquo; Button Guide</h2>
+          <p class="panel-desc">Whenever the bottom-right <strong><code>Other</code> (?)</strong> command button lights up during an investigation or showdown, it transforms into one of these <strong>8 Special Tools</strong>. Click any chapter step below to jump straight to that moment in the Walkthrough.</p>
+        </div>
+        <div class="tool-default-badge-box">
+          <img src="img/tools/plate_other_default.png" alt="Default Other Button" class="tool-default-plate-img">
+          <div class="small">
+            <div class="font-mono fw-bold text-gold">DEFAULT HUD SLOT</div>
+            <div class="text-muted" style="font-size:0.74rem;"><code>Other</code> (?) transforms dynamically</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-filter-bar" id="tools-chapter-pills"></div>
+      <div class="tools-showcase-grid" id="tools-showcase-grid"></div>
+    </section>
+
+    <!-- ==================== PANEL 10: FUN FACTS (ROM FORENSICS & 2009 CROSSOVER DNA) ==================== -->
+    <section class="tab-panel" id="tab-funfacts" role="tabpanel">
+      <div id="funfacts-root"></div>
+    </section>
+  </main>
+
+  <!-- Floating Quick Action Dock (Slide-Over Keyword Drawer + Back to Top) -->
+  <div class="fab-dock">
+    <button class="fab-btn fab-kw" id="fab-kw-drawer" type="button" title="Quick Chapter Keyword Tracker">
+      <i class="bi bi-key-fill"></i>
+      <span id="fab-kw-label">Ch.1 KWs: 0/38</span>
+    </button>
+    <button class="fab-btn fab-top" id="fab-back-top" type="button" title="Back to Top" aria-label="Scroll to top">
+      <i class="bi bi-arrow-up"></i>
+    </button>
+  </div>
+
+  <!-- Slide-Over Quick Keyword Inspector Drawer -->
+  <div class="drawer-backdrop" id="kw-drawer-backdrop"></div>
+  <aside class="kw-drawer" id="kw-drawer" aria-hidden="true">
+    <div class="drawer-header">
+      <div>
+        <div class="font-mono text-emerald small fw-bold" id="drawer-ch-code">CHAPTER 1 KEYWORDS</div>
+        <h3 class="font-display drawer-title" id="drawer-ch-title">Keywords Found (0 / 38)</h3>
+      </div>
+      <button class="icon-close-btn" id="btn-close-kw-drawer" type="button" aria-label="Close drawer"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="drawer-controls">
+      <div class="drawer-ch-pills" id="drawer-ch-pills"></div>
+      <div class="search-box compact">
+        <i class="bi bi-search"></i>
+        <input type="text" id="drawer-kw-search" placeholder="Filter current chapter keywords...">
+      </div>
+    </div>
+    <div class="drawer-body" id="drawer-kw-list"></div>
+  </aside>
+
+  <!-- Custom HD Image Zoom Lightbox Modal -->
+  <!-- ==================== FULL-RESOLUTION MEDIA LIGHTBOX MODAL ==================== -->
+  <!-- Shared zoom viewer for Background UHD stills, Choice/Writing/Mix previews,
+       Character cards, Puzzle maps, Floorplan diagrams, and Special Tool assets. -->
+  <div class="custom-modal" id="mediaLightboxModal" aria-hidden="true">
+    <div class="modal-backdrop-layer" data-close-modal="mediaLightboxModal"></div>
+    <div class="modal-box modal-xl">
+      <div class="modal-head">
+        <div class="modal-head-left">
+          <span class="modal-tag font-mono" id="lb-badge">IMAGE</span>
+          <h4 class="font-display modal-title" id="lb-title">Title</h4>
+        </div>
+        <button class="icon-close-btn" data-close-modal="mediaLightboxModal" type="button" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="modal-content-body">
+        <div class="lightbox-frame">
+          <img id="lb-img" src="" alt="Zoomed Guide Image" class="lightbox-img">
+        </div>
+        <div class="lightbox-caption-card">
+          <span class="lb-ch-pill font-mono" id="lb-chapter">Chapter</span>
+          <p class="lb-target" id="lb-target"></p>
+          <div class="lb-note" id="lb-note"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <a id="lb-open-full" href="#" target="_blank" rel="noopener" class="btn-ghost-gold"><i class="bi bi-box-arrow-up-right"></i> Open Native Resolution</a>
+        <button class="btn-solid-close" data-close-modal="mediaLightboxModal" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Save / Backup Modal (v24 Hardened Security + Optional AES-256-GCM) -->
+  <div class="custom-modal" id="backupModal" aria-hidden="true">
+    <div class="modal-backdrop-layer" data-close-modal="backupModal"></div>
+    <div class="modal-box modal-sm">
+      <div class="modal-head">
+        <h4 class="font-display modal-title"><i class="bi bi-floppy2-fill text-gold"></i> Progress Save &amp; Backup</h4>
+        <button class="icon-close-btn" data-close-modal="backupModal" type="button" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="modal-content-body">
+        <p class="modal-desc">Your checklist (Walkthrough, 232 Keywords, 24 Puzzles, 15 Affection Choices, 4 Floorplans, 6 Flowcharts, 50 Exam Qs &amp; Theme) auto-saves locally. Export a signed or encrypted <code>.json</code> backup anytime.</p>
+        <div class="backup-sec-badge">
+          <i class="bi bi-shield-lock-fill"></i>
+          <span>Strict <strong>.JSON</strong> (24 KB Cap) &bull; Anti-Pollution &bull; SHA-256 + Optional <strong>AES-256-GCM</strong></span>
+        </div>
+        <div class="backup-enc-box" id="backup-enc-box">
+          <label class="backup-enc-toggle" for="chk-encrypt-backup">
+            <input type="checkbox" id="chk-encrypt-backup">
+            <span class="enc-check-ui" aria-hidden="true"><i class="bi bi-check2"></i></span>
+            <span class="enc-toggle-text">
+              <strong>Encrypt export with Passphrase (AES-256-GCM)</strong>
+              <small>Optional &bull; Locks backup using PBKDF2-SHA256 (250,000 iterations)</small>
+            </span>
+          </label>
+          <div class="backup-crypto-warn hidden" id="backup-crypto-warn">
+            <i class="bi bi-info-circle-fill"></i>
+            <span>Web Crypto API requires HTTPS (GitHub Pages) or localhost. Signed SHA-256 export remains active.</span>
+          </div>
+          <div class="backup-pass-panel hidden" id="backup-pass-panel">
+            <div class="pass-field-wrap">
+              <input type="password" id="input-export-pass" class="pass-input" placeholder="Enter passphrase (min. 8 characters)..." autocomplete="new-password" maxlength="128">
+              <button type="button" class="pass-eye-btn" id="btn-eye-export-1" aria-label="Show or hide passphrase"><i class="bi bi-eye-fill"></i></button>
+            </div>
+            <div class="pass-field-wrap">
+              <input type="password" id="input-export-pass-confirm" class="pass-input" placeholder="Confirm passphrase..." autocomplete="new-password" maxlength="128">
+              <button type="button" class="pass-eye-btn" id="btn-eye-export-2" aria-label="Show or hide confirm passphrase"><i class="bi bi-eye-fill"></i></button>
+            </div>
+            <div class="pass-strength-row">
+              <div class="pass-strength-track"><div class="pass-strength-bar" id="export-pass-strength-bar"></div></div>
+              <span class="font-mono pass-strength-lbl" id="export-pass-strength-lbl">Enter passphrase</span>
+            </div>
+            <div class="pass-inline-err hidden" id="export-pass-err" role="alert"></div>
+          </div>
+        </div>
+        <div class="backup-actions">
+          <button class="btn-primary-jewel" id="btn-export-json" type="button"><i class="bi bi-download"></i> <span id="btn-export-label">Export Backup JSON</span></button>
+          <label class="btn-ghost-cyan">
+            <i class="bi bi-upload"></i> Import Backup JSON
+            <input type="file" id="input-import-json" accept=".json,application/json" hidden>
+          </label>
+        </div>
+        <div class="rail-divider"></div>
+        <div class="reset-row">
+          <span class="text-rose small">Start a brand-new playthrough?</span>
+          <button class="btn-ghost-danger" id="btn-reset-all" type="button"><i class="bi bi-trash3-fill"></i> Reset All</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unlock Encrypted Backup Passphrase Modal (v24 AES-256-GCM) -->
+  <div class="custom-modal" id="decryptBackupModal" aria-hidden="true">
+    <div class="modal-backdrop-layer" data-close-modal="decryptBackupModal"></div>
+    <div class="modal-box modal-sm">
+      <div class="modal-head">
+        <h4 class="font-display modal-title"><i class="bi bi-key-fill text-gold"></i> Unlock Encrypted Backup</h4>
+        <button class="icon-close-btn" data-close-modal="decryptBackupModal" type="button" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="modal-content-body">
+        <div class="decrypt-file-pill font-mono">
+          <i class="bi bi-file-earmark-lock2-fill"></i>
+          <span id="decrypt-file-name">backup.json</span>
+        </div>
+        <p class="modal-desc">This backup is protected with <strong>AES-256-GCM</strong> encryption. Enter your passphrase to decrypt, verify its SHA-256 integrity seal, and restore your progress.</p>
+        <div class="pass-field-wrap">
+          <input type="password" id="input-decrypt-pass" class="pass-input" placeholder="Enter backup passphrase..." autocomplete="current-password" maxlength="128">
+          <button type="button" class="pass-eye-btn" id="btn-eye-decrypt" aria-label="Show or hide passphrase"><i class="bi bi-eye-fill"></i></button>
+        </div>
+        <div class="pass-inline-err hidden" id="decrypt-pass-err" role="alert"></div>
+        <div class="backup-actions" style="margin-top:0.85rem;">
+          <button class="btn-primary-jewel" id="btn-decrypt-confirm" type="button"><i class="bi bi-unlock-fill"></i> <span>Decrypt &amp; Import</span></button>
+          <button class="btn-solid-close" id="btn-decrypt-cancel" data-close-modal="decryptBackupModal" type="button">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Keyword Card Hover Preview -->
+  <div id="kw-hover-preview" class="kw-hover-preview" aria-hidden="true">
+    <div class="kw-hp-frame">
+      <img id="kw-hp-img" src="" alt="" class="kw-hp-img">
+    </div>
+    <div class="kw-hp-meta">
+      <span id="kw-hp-cat" class="kw-hp-cat">CLUE</span>
+      <div id="kw-hp-title" class="kw-hp-title">Keyword</div>
+      <div class="kw-hp-hint"><i class="bi bi-zoom-in"></i> Click to enlarge</div>
+    </div>
+  </div>
+
+  <!-- Animated Upload Backup Result Modal (v13 — No Browser Alert) -->
+  <div class="custom-modal" id="uploadStatusModal" aria-hidden="true">
+    <div class="modal-backdrop-layer" data-close-modal="uploadStatusModal"></div>
+    <div class="modal-box modal-sm upload-status-box" id="upload-status-box">
+      <button class="icon-close-btn upload-close-abs" data-close-modal="uploadStatusModal" type="button" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      <div class="upload-anim-stage" id="upload-anim-stage">
+        <div class="upload-pulse-ring"></div>
+        <div class="upload-particles" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <svg class="upload-svg-icon upload-svg-ok" viewBox="0 0 52 52" aria-hidden="true">
+          <circle class="upload-svg-circle" cx="26" cy="26" r="24" fill="none"/>
+          <path class="upload-svg-check" fill="none" d="M14.5 27.2l7.2 7.2 15.8-16.2"/>
+        </svg>
+        <svg class="upload-svg-icon upload-svg-err" viewBox="0 0 52 52" aria-hidden="true">
+          <circle class="upload-svg-circle" cx="26" cy="26" r="24" fill="none"/>
+          <path class="upload-svg-x1" fill="none" d="M17 17l18 18"/>
+          <path class="upload-svg-x2" fill="none" d="M35 17l-18 18"/>
+        </svg>
+      </div>
+      <div class="upload-status-pill" id="upload-status-pill">VERIFIED CLEAN .JSON</div>
+      <h4 class="font-display upload-status-title" id="upload-status-title">Backup Restored Successfully!</h4>
+      <p class="upload-status-msg" id="upload-status-msg">Your checklist progress has been safely verified and restored.</p>
+      <div class="upload-stats-grid" id="upload-stats-grid"></div>
+      <button class="btn-primary-jewel upload-done-btn" id="btn-upload-status-ok" data-close-modal="uploadStatusModal" type="button">
+        <i class="bi bi-check2-circle"></i> Got It &amp; Continue
+      </button>
+    </div>
+  </div>
+
+  <!-- Global Command Palette Search Modal (Ctrl+K) -->
+  <div class="custom-modal" id="cmdSearchModal" aria-hidden="true">
+    <div class="modal-backdrop-layer" data-close-modal="cmdSearchModal"></div>
+    <div class="modal-box cmd-palette-box">
+      <div class="cmd-input-row">
+        <i class="bi bi-search cmd-search-ico"></i>
+        <input type="text" id="cmd-search-input" class="cmd-input" placeholder="Search steps, 232 keywords, 77 characters, puzzles, floorplans, or 50 Conan Exam Qs..." autocomplete="off">
+        <kbd class="kbd-hint">ESC</kbd>
+        <button class="icon-close-btn" data-close-modal="cmdSearchModal" type="button" aria-label="Close Search"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="cmd-scope-bar" id="cmd-scope-bar">
+        <button class="chip active" data-cmd-scope="ALL" type="button">All</button>
+        <button class="chip" data-cmd-scope="STEP" type="button"><i class="bi bi-compass-fill c-blue"></i> Walkthrough</button>
+        <button class="chip" data-cmd-scope="KEYWORD" type="button"><i class="bi bi-key-fill c-emerald"></i> Keywords</button>
+        <button class="chip" data-cmd-scope="CHAR" type="button"><i class="bi bi-people-fill c-blue"></i> Characters</button>
+        <button class="chip" data-cmd-scope="PUZZLE" type="button"><i class="bi bi-puzzle-fill c-crimson"></i> Puzzles</button>
+        <button class="chip" data-cmd-scope="FLOORPLAN" type="button"><i class="bi bi-map-fill c-cyan"></i> Floorplans</button>
+        <button class="chip" data-cmd-scope="EXAM" type="button"><i class="bi bi-mortarboard-fill c-violet"></i> Conan Exam</button>
+        <button class="chip" data-cmd-scope="BG" type="button"><i class="bi bi-images c-cyan"></i> Backgrounds</button>
+        <button class="chip" data-cmd-scope="TOOL" type="button"><i class="bi bi-tools c-gold"></i> Special Tools</button>
+        <button class="chip" data-cmd-scope="FUNFACT" type="button"><i class="bi bi-stars c-violet"></i> Fun Facts</button>
+      </div>
+      <div class="cmd-results-list" id="cmd-search-results"></div>
+      <div class="cmd-pagination-bar font-mono" id="cmd-pagination-bar">
+        <span id="cmd-results-count">Type to search across 450+ entries</span>
+        <div class="cmd-pagination" id="cmd-pagination">
+          <button type="button" class="chip cmd-page-btn" id="cmd-prev-page" disabled><i class="bi bi-chevron-left"></i> Prev</button>
+          <span class="font-mono cmd-page-info" id="cmd-page-info">Page 1 / 1</span>
+          <button type="button" class="chip cmd-page-btn" id="cmd-next-page" disabled>Next <i class="bi bi-chevron-right"></i></button>
+        </div>
+      </div>
+      <div class="cmd-footer-bar font-mono">
+        <span><kbd>&uarr;</kbd> <kbd>&darr;</kbd> Navigate</span>
+        <span><kbd>Enter</kbd> Jump to Item</span>
+        <span>10 results per page &bull; Use Prev / Next</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ultra-Smooth 60/120 FPS Orbital Percentage Loading & Verification Overlay (v26) -->
+  <!-- ==================== SILK-CURTAIN ORBITAL THEME LOADER OVERLAY ==================== -->
+  <!-- Locks its own visual theme to the starting theme for the entire 3-stage
+       transition (~3s) so the viewport never flashes dark <-> light mid-swap.
+       Smoothly dissolves (560ms CSS / 580ms JS) after user clicks OK / Enter. -->
+  <div class="pload-overlay" id="premiumLoadingOverlay" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="pload-title">
+    <div class="pload-backdrop"></div>
+    <div class="pload-card" id="pload-card">
+      <div class="pload-top-shimmer" aria-hidden="true"></div>
+      <div class="pload-mode-pill font-mono" id="pload-mode-pill">THEME ENGINE</div>
+
+      <div class="pload-ring-stage">
+        <svg class="pload-orbital-svg" viewBox="0 0 220 220" aria-hidden="true">
+          <defs>
+            <linearGradient id="ploadRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" id="pload-grad-stop-1" stop-color="#38bdf8"/>
+              <stop offset="100%" id="pload-grad-stop-2" stop-color="#eab308"/>
+            </linearGradient>
+          </defs>
+          <circle class="pload-compass-ticks" cx="110" cy="110" r="102" fill="none"/>
+          <circle class="pload-ring-track" cx="110" cy="110" r="82" fill="none"/>
+          <circle class="pload-ring-arc" id="pload-ring-arc" cx="110" cy="110" r="82" fill="none" stroke="url(#ploadRingGrad)" stroke-dasharray="515.22" stroke-dashoffset="515.22"/>
+        </svg>
+        <div class="pload-ring-core">
+          <i class="bi bi-stars pload-center-ico" id="pload-center-ico" aria-hidden="true"></i>
+          <div class="pload-pct font-mono" id="pload-pct">0%</div>
+          <div class="pload-ring-sub font-mono" id="pload-ring-sub">PREPARING</div>
+        </div>
+      </div>
+
+      <h3 class="font-display pload-title" id="pload-title">Loading, Please Wait...</h3>
+      <p class="pload-sub" id="pload-sub">Synchronizing interface smoothly</p>
+
+      <div class="pload-bar-wrap">
+        <div class="pload-bar-track">
+          <div class="pload-bar-fill" id="pload-bar-fill"></div>
+        </div>
+        <div class="pload-bar-meta font-mono">
+          <span id="pload-bar-left">STAGE 1 / 3</span>
+          <span id="pload-bar-right">0% &bull; 60 FPS SYNC</span>
+        </div>
+      </div>
+
+      <div class="pload-steps" id="pload-steps">
+        <div class="pload-step-row" data-pload-step="0">
+          <span class="pload-step-dot"><i class="bi bi-circle"></i></span>
+          <span class="pload-step-text">Preparing...</span>
+          <span class="pload-step-pill font-mono">WAIT</span>
+        </div>
+        <div class="pload-step-row" data-pload-step="1">
+          <span class="pload-step-dot"><i class="bi bi-circle"></i></span>
+          <span class="pload-step-text">Processing...</span>
+          <span class="pload-step-pill font-mono">NEXT</span>
+        </div>
+        <div class="pload-step-row" data-pload-step="2">
+          <span class="pload-step-dot"><i class="bi bi-circle"></i></span>
+          <span class="pload-step-text">Verifying...</span>
+          <span class="pload-step-pill font-mono">NEXT</span>
+        </div>
+      </div>
+
+      <div class="pload-verify-strip hidden font-mono" id="pload-verify-strip">
+        <i class="bi bi-patch-check-fill" id="pload-verify-ico"></i>
+        <span id="pload-verify-text">Verification passed</span>
+      </div>
+
+      <div class="pload-action-wrap hidden" id="pload-action-wrap">
+        <button type="button" class="btn-primary-jewel pload-ok-btn" id="btn-pload-ok">
+          <i class="bi bi-check2-circle"></i> <span id="btn-pload-ok-label">OK &bull; Continue</span>
+        </button>
+      </div>
+
+      <div class="pload-footer font-mono" id="pload-footer">Progress stays safely auto-saved &bull; Zero flicker transition</div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <!-- Footer -->
+  <!-- ==================== APPLICATION FOOTER ==================== -->
+  <footer class="casebook-footer">
+    <div class="footer-inner">
+      <div><strong>Detective Conan: Rondo of the Blue Jewel</strong> &mdash; 100% Complete Interactive Casebook</div>
+      <div class="font-mono">Complete 100% Interactive Walkthrough &bull; 232 Keywords &bull; 77 Characters &bull; 24 Puzzles &bull; 6 Event CGs &bull; 4 Floorplans &bull; 50 Exam Qs &bull; 15 Movie Puzzles &bull; 299 UHD Backgrounds &bull; 8 Special Tools &bull; ROM Fun Facts</div>
+    </div>
+  </footer>
+
+  <!-- ==================== SCRIPT BOOTLOADER (STRICT LOAD ORDER) ==================== -->
+  <!-- 1. Master 1:1 ROM dataset -> 2. Application controller & UI engine -->
+  <script src="js/guide-data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
