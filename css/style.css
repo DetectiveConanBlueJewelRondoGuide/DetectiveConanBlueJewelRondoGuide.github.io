@@ -1,5 +1,5 @@
 /* ============================================================================
- * DETECTIVE CONAN: RONDO OF THE BLUE JEWEL — DESIGN SYSTEM & STYLESHEET (v32)
+ * DETECTIVE CONAN: RONDO OF THE BLUE JEWEL — DESIGN SYSTEM & STYLESHEET (v32.1)
  * ============================================================================
  * File        : css/style.css
  * Architecture: Dual-Theme Tokenized Design System (Zero external CSS frameworks)
@@ -17,7 +17,7 @@
  *   - `.theme-switching * { transition: none !important; }` freezes all background
  *     DOM repaints behind the opaque orbital curtain for zero-flicker theme swaps.
  *   - `.pload-overlay` uses a calm 560ms cubic-bezier(0.22, 1, 0.36, 1) silk
- *     dissolve synchronized with hideOverlaySmooth() (580ms) in js/app.js.
+ *     dissolve synchronized with hideOverlaySmooth() (580ms) in js/casebook-engine.js.
  *   - Hardware-accelerated transforms (`translateZ(0)`, `scaleX`) drive progress
  *     rings and bars at locked 60/120 FPS without layout thrashing.
  *
@@ -26,10 +26,10 @@
  *   02. Sticky Glassmorphic Navbar & Live Scroll Progress Bar
  *   03. Bento Hero Dashboard & 10-Tab Floating Pill Dock
  *   04. Walkthrough Timeline, Hierarchical Action Trees & Inline Attachments
- *   05. Anti-Spoiler Vault Blur, Keyword Cards & Floating Hover Preview Popover
+ *   05. Anti-Spoiler Shield Blur, Keyword Cards & Floating Hover Preview Popover
  *   06. Characters Photo Board, Puzzle Atlas, Floorplan, Memories & Exam Grids
  *   07. Unified Cinema Player (Opening MP4 & 60 FPS Canvas Prologue)
- *   08. Hardened Backup Vault, AES-256-GCM Encryption & Status Modals
+ *   08. Progress Save Manager, Password Lock UI & Status Modals
  *   09. Complete Light Theme Overrides (WCAG AAA Parity)
  *   10. Orbital Percentage Theme Loader & 560ms Silk Dissolve Layer
  *   11. Backgrounds Gallery (299 UHD), Special Tools (8 PNGs) & Location Pills
@@ -965,7 +965,7 @@ button.nav-pill:hover { transform: translateY(-1px); }
 }
 .flowchart-hd-img:hover { transform: scale(1.008); }
 
-/* ---------- [05] Anti-Spoiler Locked & Blurred Vault System ----------
+/* ---------- [05] Anti-Spoiler Locked & Blurred Shield System ----------
  * Blurs Event CGs and spoiler answers until unlocked via Walkthrough progress
  * or explicitly revealed by the user via the Spoiler Shield toggle. */
 .lock-stage { position: relative; overflow: hidden; border-radius: 10px; }
@@ -3343,7 +3343,7 @@ body:not(.spoiler-shield-on) .spoiler-mask .kw-card-trigger {
 
 /* ==========================================================================
    v24 UPGRADES: Theme Toggle, Unified Premium Cinema Player,
-   AES-256-GCM Passphrase UI & Complete Porcelain-Sapphire Light Theme
+   Save Password Lock UI & Complete Porcelain-Sapphire Light Theme
    ========================================================================== */
 
 /* Ultra-Smooth Theme Swap Guard (v26 — Zero background transition thrashing behind silk veil) */
@@ -3615,9 +3615,9 @@ html.theme-switching *::after {
   aspect-ratio: auto;
 }
 
-/* ---------- [08] Hardened Backup Vault & AES-256-GCM Passphrase UI ----------
+/* ---------- [08] Progress Save Manager & Password Lock UI ----------
  * Visual strength meter, eye-toggle visibility buttons, and upload verification
- * cards for plaintext SHA-256 and encrypted AES-256-GCM save backups. */
+ * cards for verified and password-protected .json save backups. */
 .backup-enc-box {
   margin: 0.85rem 0 0.95rem;
   padding: 0.78rem 0.88rem;
@@ -3672,7 +3672,7 @@ html.theme-switching *::after {
   font-size: 0.73rem;
   color: var(--ink-2);
 }
-.backup-crypto-warn {
+.backup-lock-warn {
   margin-top: 0.6rem;
   padding: 0.5rem 0.65rem;
   border-radius: 8px;
@@ -3684,7 +3684,7 @@ html.theme-switching *::after {
   align-items: center;
   gap: 0.45rem;
 }
-.backup-crypto-warn.hidden,
+.backup-lock-warn.hidden,
 .backup-pass-panel.hidden,
 .pass-inline-err.hidden { display: none; }
 
@@ -3788,7 +3788,7 @@ html.theme-switching *::after {
    v25 FLAGSHIP UPGRADE:
    1. Dark Theme Polish — Obsidian Sapphire & Brushed Gold Noir (4-Tier Glass)
    2. Complete Light Theme Overhaul — Royal Porcelain & Antique Brass (WCAG AA/AAA)
-      Covers 100% of every text, badge, card, vault, tab, drawer, modal & player
+      Covers 100% of every text, badge, card, shield, tab, drawer, modal & player
    3. Premium Frosted Orbital Percentage Loading Overlay (0% -> 100%)
    ========================================================================== */
 
@@ -3810,7 +3810,7 @@ html.theme-switching *::after {
   --ink-3: #64748b;
 }
 
-.stamp-crypto {
+.stamp-save-lock {
   display: inline-flex;
   align-items: center;
   gap: 0.32rem;
@@ -4050,7 +4050,7 @@ html[data-theme="light"] .stamp-verified {
 html[data-theme="light"] .stamp-single {
   background: #fef3c7; border-color: #fcd34d; color: #92400e;
 }
-html[data-theme="light"] .stamp-crypto {
+html[data-theme="light"] .stamp-save-lock {
   background: #d1fae5; border-color: #6ee7b7; color: #047857;
 }
 html[data-theme="light"] .hero-headline { color: #0f172a; }
@@ -4258,7 +4258,7 @@ html[data-theme="light"] .aft-MINIGAME  { background: #ede9fe; color: #6d28d9; b
 html[data-theme="light"] .aft-INFO,
 html[data-theme="light"] .aft-STORY     { background: #e2e8f0; color: #334155; border-color: #94a3b8; }
 
-/* Inline Keywords Unlocked Vault & Pills (Fresh Mint Surface — ZERO Dark Box!) */
+/* Inline Keywords Unlocked Box & Pills (Fresh Mint Surface — ZERO Dark Box!) */
 html[data-theme="light"] .inline-kw-box {
   background: #ecfdf5;
   border: 1px solid #6ee7b7;
@@ -4590,7 +4590,7 @@ html[data-theme="light"] .pass-input:focus {
   border-color: #0284c7;
   box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.16);
 }
-html[data-theme="light"] .backup-crypto-warn { color: #92400e; background: #fef3c7; border-color: #fcd34d; }
+html[data-theme="light"] .backup-lock-warn { color: #92400e; background: #fef3c7; border-color: #fcd34d; }
 html[data-theme="light"] .pass-inline-err { color: #be123c; }
 html[data-theme="light"] .decrypt-file-pill { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
 html[data-theme="light"] .upload-status-title,
